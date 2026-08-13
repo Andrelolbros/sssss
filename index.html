@@ -1,0 +1,2736 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Confirm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-void:#040407;
+    --bg-rail:#000000;
+    --bg-panel:#090a11;
+    --bg-panel-alt:#0d0e17;
+    --bg-hover:#141521;
+    --bg-composer:#0f1019;
+    --border:#151622;
+    --accent:#374ce6;
+    --accent-dim:#141b70;
+    --accent-deep:#1e32d1;
+    --accent-2:#6d9df2;
+    --on-accent:#ffffff;
+    --text:#e4e4e7;
+    --text-muted:#7a7a82;
+    --text-faint:#48484e;
+    --online:#15dc6e;
+    --danger:#f24052;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;padding:0;}
+  @supports (height:100dvh){ html,body{height:100dvh;} }
+  body{
+    background:var(--bg-void);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--accent);color:var(--on-accent);}
+  ::-webkit-scrollbar{width:10px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:#2a2a30;border-radius:8px;border:2px solid transparent;background-clip:padding-box;}
+  ::-webkit-scrollbar-thumb:hover{background:#38383f;background-clip:padding-box;}
+  a{color:var(--accent-2);}
+  button{font-family:inherit;cursor:pointer;}
+  input,textarea{font-family:inherit;}
+  *:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px;}
+
+  #app{display:flex;height:100vh;width:100vw;}
+  @supports (height:100dvh){ #app{height:100dvh;} }
+
+  /* ---------- SERVER RAIL ---------- */
+  #rail{width:72px;flex-shrink:0;background:var(--bg-rail);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:8px;overflow-y:auto;}
+  .server-icon{position:relative;width:48px;height:48px;border-radius:16px;background:var(--bg-panel);color:var(--text-muted);display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;transition:border-radius .18s ease,background .18s ease,color .18s ease;border:none;flex-shrink:0;}
+  .server-icon:hover{border-radius:14px;background:var(--accent-dim);color:#fff;}
+  .server-icon.active{border-radius:14px;background:var(--accent);color:var(--on-accent);}
+  .server-icon .rail-pip{position:absolute;left:-12px;top:50%;transform:translateY(-50%);width:4px;height:0;border-radius:0 4px 4px 0;background:var(--text);transition:height .15s ease,background .15s ease;}
+  .server-icon:hover .rail-pip{height:20px;background:#fff;}
+  .server-icon.active .rail-pip{height:30px;background:var(--accent);}
+  .rail-divider{width:32px;height:2px;background:var(--border);border-radius:2px;margin:4px 0;}
+
+  /* ---------- DM RAIL BUTTON ---------- */
+  .dm-rail-btn{position:relative;width:48px;height:48px;border-radius:16px;background:#1400c4;color:var(--on-accent);display:flex;align-items:center;justify-content:center;transition:border-radius .18s ease,filter .18s ease;border:none;flex-shrink:0;margin-bottom:2px;padding:9px;}
+  .dm-rail-btn svg{width:100%;height:100%;display:block;}
+  .dm-rail-btn:hover{border-radius:14px;filter:brightness(1.12);}
+  .dm-rail-btn.active{border-radius:14px;}
+  .dm-rail-btn .rail-pip{position:absolute;left:-12px;top:50%;transform:translateY(-50%);width:4px;height:0;border-radius:0 4px 4px 0;background:#fff;transition:height .15s ease;}
+  .dm-rail-btn:hover .rail-pip{height:20px;}
+  .dm-rail-btn.active .rail-pip{height:30px;}
+  .rail-divider-top{width:32px;height:2px;background:var(--border);border-radius:2px;margin:2px 0 6px;}
+
+  /* ---------- DIRECT MESSAGES VIEW ---------- */
+  #dm-view{display:none;flex:1;min-width:0;}
+  #dm-view.show{display:flex;}
+  #dm-people{width:248px;flex-shrink:0;background:var(--bg-panel);display:flex;flex-direction:column;border-right:1px solid var(--border);}
+  #dm-people-header{padding:14px 12px 8px;flex-shrink:0;border-bottom:1px solid var(--border);box-shadow:0 1px 0 rgba(0,0,0,.3);}
+  #dm-people-search{width:100%;background:var(--bg-void);border:none;border-radius:6px;color:var(--text);font-size:12.5px;padding:7px 10px;}
+  #dm-people-search::placeholder{color:var(--text-faint);}
+  #dm-people-search:focus{outline:1px solid var(--accent);}
+  #dm-people-cat{display:flex;align-items:center;justify-content:space-between;padding:14px 6px 4px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.8px;color:var(--text-faint);text-transform:uppercase;}
+  #dm-people-cat .cat-add-btn{position:static;}
+  #dm-people-list{flex:1;overflow-y:auto;padding:8px;}
+  #dm-chat{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--bg-void);}
+  #dm-chat-header{height:56px;flex-shrink:0;display:flex;align-items:center;gap:10px;padding:0 18px;border-bottom:1px solid var(--border);box-shadow:0 1px 0 rgba(0,0,0,.3);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;}
+  #dm-chat-header .avatar{width:26px;height:26px;font-size:13px;}
+  #dm-empty-hint{flex:1;display:flex;align-items:center;justify-content:center;color:var(--text-faint);font-family:'IBM Plex Mono',monospace;font-size:13px;text-align:center;padding:20px;}
+  #dm-messages{flex:1;overflow-y:auto;padding:16px 0;display:flex;flex-direction:column;}
+  .dmsg-row{display:flex;gap:8px;padding:4px 20px;align-items:flex-end;}
+  .dmsg-row.me{flex-direction:row-reverse;}
+  .dmsg-row .avatar{width:26px;height:26px;font-size:12px;flex-shrink:0;margin:0;}
+  .dmsg-bubble-wrap{max-width:68%;display:flex;flex-direction:column;}
+  .dmsg-row.me .dmsg-bubble-wrap{align-items:flex-end;}
+  .dmsg-bubble{background:var(--bg-panel-alt);border:1px solid var(--border);border-radius:14px;padding:8px 13px;font-size:14px;line-height:1.45;word-break:break-word;}
+  .dmsg-row.me .dmsg-bubble{background:var(--accent);color:var(--on-accent);border-color:transparent;}
+  .dmsg-time{font-size:10px;color:var(--text-faint);font-family:'IBM Plex Mono',monospace;margin-top:3px;padding:0 3px;}
+  #dm-composer-wrap{padding:0 16px 16px;flex-shrink:0;}
+  #dm-composer-wrap.disabled{display:none;}
+  #dm-composer{display:flex;align-items:flex-end;gap:8px;background:var(--bg-composer);border-radius:12px;padding:9px 10px;}
+  #dm-input{flex:1;resize:none;border:none;background:none;color:var(--text);font-size:14.5px;line-height:1.4;max-height:160px;padding:4px 2px;}
+  #dm-input:focus{outline:none;}
+  #dm-send-btn{flex-shrink:0;width:32px;height:32px;border-radius:9px;border:none;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;}
+  #dm-send-btn:hover{filter:brightness(1.12);}
+
+  /* ---------- CHANNEL SIDEBAR ---------- */
+  #sidebar{width:248px;flex-shrink:0;background:var(--bg-panel);display:flex;flex-direction:column;border-right:1px solid var(--border);}
+  #server-header{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 16px;border-bottom:1px solid var(--border);box-shadow:0 1px 0 rgba(0,0,0,.3);flex-shrink:0;gap:8px;}
+  #server-header .name{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+  #server-header .name small{display:block;font-family:'IBM Plex Mono',monospace;font-weight:400;font-size:10px;color:var(--text-faint);letter-spacing:.5px;margin-top:2px;}
+  .invite-btn{flex-shrink:0;display:flex;align-items:center;gap:6px;background:var(--accent);color:var(--on-accent);border:none;padding:8px 12px;border-radius:8px;font-weight:700;font-size:12.5px;font-family:'Space Grotesk',sans-serif;white-space:nowrap;transition:filter .12s ease;}
+  .invite-btn:hover{filter:brightness(1.12);}
+  #channel-list{flex:1;overflow-y:auto;padding:12px 8px;}
+  .cat-label{display:flex;align-items:center;gap:4px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.8px;color:var(--text-faint);padding:8px 8px 4px;text-transform:uppercase;}
+  .channel-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;color:var(--text-muted);font-size:14.5px;font-weight:500;margin-bottom:1px;position:relative;border:none;background:none;width:100%;text-align:left;}
+  .channel-row .hash{font-size:15px;color:var(--text-faint);font-weight:600;}
+  .channel-row:hover{background:var(--bg-hover);color:var(--text);}
+  .channel-row.active{background:var(--bg-hover);color:var(--text);}
+  .channel-row.active .hash{color:var(--accent);}
+
+  #user-panel{height:56px;flex-shrink:0;background:var(--bg-panel-alt);display:flex;align-items:center;padding:0 8px;gap:8px;border-top:1px solid var(--border);}
+  .avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-deep));display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px;color:var(--on-accent);flex-shrink:0;position:relative;overflow:hidden;}
+  .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+  .avatar .status-dot{position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;background:var(--online);border:2.5px solid var(--bg-panel-alt);}
+  #user-panel .who{flex:1;min-width:0;}
+  #user-panel .who .uname{font-size:13.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #user-panel .who .utag{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #user-panel .icon-btn{background:none;border:none;color:var(--text-muted);width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+  #user-panel .icon-btn:hover{background:var(--bg-hover);color:var(--text);}
+  #user-panel .icon-btn.logout-btn:hover{background:rgba(255,92,108,.15);color:var(--danger);}
+  .cat-label{position:relative;}
+  .cat-add-btn{position:absolute;right:6px;top:4px;background:none;border:none;color:var(--text-faint);width:18px;height:18px;border-radius:4px;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center;}
+  .cat-add-btn:hover{background:var(--bg-hover);color:var(--text);}
+
+  /* ---------- MAIN CHAT ---------- */
+  #main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--bg-void);}
+  #chat-header{height:56px;flex-shrink:0;display:flex;align-items:center;gap:10px;padding:0 18px;border-bottom:1px solid var(--border);box-shadow:0 1px 0 rgba(0,0,0,.3);}
+  #chat-header .hash{font-size:20px;color:var(--text-faint);font-weight:600;}
+  #chat-header .cname{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;}
+  #chat-header .topic{color:var(--text-faint);font-size:13px;padding-left:12px;margin-left:4px;border-left:1px solid var(--border);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #chat-header .stamp-badge{margin-left:auto;display:flex;align-items:center;gap:6px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.5px;color:var(--text-faint);border:1px solid var(--border);padding:4px 9px;border-radius:20px;flex-shrink:0;}
+  #chat-header .stamp-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--online);}
+  #chat-header .stamp-badge.syncing .dot{background:var(--accent);animation:pulse 1s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+  #members-toggle-btn{flex-shrink:0;width:32px;height:32px;border-radius:8px;border:none;background:none;color:var(--text-muted);display:flex;align-items:center;justify-content:center;}
+  #members-toggle-btn:hover{background:var(--bg-hover);color:var(--text);}
+  #members-toggle-btn.active{color:var(--accent);background:var(--bg-hover);}
+
+  /* ---------- PESSOAS (members panel) ---------- */
+  #members-panel{width:240px;flex-shrink:0;background:var(--bg-panel);border-left:1px solid var(--border);display:none;flex-direction:column;overflow:hidden;}
+  #members-panel.show{display:flex;}
+  #members-header{height:56px;flex-shrink:0;display:flex;align-items:center;padding:0 16px;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:12.5px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.6px;border-bottom:1px solid var(--border);box-shadow:0 1px 0 rgba(0,0,0,.3);}
+  #members-list{flex:1;overflow-y:auto;padding:12px 8px;}
+  .member-group-label{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;letter-spacing:.6px;color:var(--text-faint);text-transform:uppercase;padding:14px 8px 6px;}
+  .member-group-label:first-child{padding-top:2px;}
+  .member-row{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:6px;cursor:pointer;}
+  .member-row:hover{background:var(--bg-hover);}
+  .member-row .avatar{width:32px;height:32px;font-size:14px;flex-shrink:0;margin:0;position:relative;}
+  .member-row .status-dot{position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;background:var(--online);border:2.5px solid var(--bg-panel);}
+  .member-row .m-text{min-width:0;}
+  .member-row .m-name{font-size:14px;font-weight:600;color:var(--online);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .member-row .m-status{font-size:11px;color:var(--text-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .members-empty{color:var(--text-faint);font-size:12px;font-family:'IBM Plex Mono',monospace;padding:8px;}
+
+  #messages{flex:1;overflow-y:auto;padding:18px 0 8px;display:flex;flex-direction:column;}
+  .date-divider{display:flex;align-items:center;gap:12px;margin:18px 20px 14px;color:var(--text-faint);font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.6px;text-transform:uppercase;}
+  .date-divider::before,.date-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+
+  .msg-row{display:flex;gap:14px;padding:2px 20px 2px 18px;position:relative;}
+  .msg-row:hover{background:rgba(255,255,255,.015);}
+  .msg-row .gutter{width:38px;flex-shrink:0;display:flex;justify-content:center;}
+  .msg-row .gutter .avatar{margin-top:2px;font-size:15px;}
+  .msg-row .gutter .mini-time{display:none;font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text-faint);margin-top:5px;}
+  .msg-row.grouped{padding-top:0;padding-bottom:0;margin-top:2px;}
+  .msg-row.grouped .gutter .avatar{display:none;}
+  .msg-row.grouped:hover .gutter .mini-time{display:block;}
+  .msg-row.grouped .head{display:none;}
+  .msg-body{flex:1;min-width:0;padding:3px 0;}
+  .msg-row .head{display:flex;align-items:baseline;gap:8px;margin-bottom:2px;}
+  .msg-row .head .who{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:14.5px;color:var(--accent);}
+  .msg-row .head .ts{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text-faint);}
+  .msg-row .head .stamp{display:inline-flex;align-items:center;gap:3px;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.5px;color:var(--online);border:1px solid rgba(61,220,132,.35);background:rgba(61,220,132,.08);padding:1px 6px;border-radius:20px;opacity:0;transform:scale(.7);animation:stampIn .35s cubic-bezier(.2,1.4,.4,1) forwards;animation-delay:.1s;}
+  .admin-badge{display:inline-flex;align-items:center;font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:700;letter-spacing:.5px;color:#ffb84d;border:1px solid rgba(255,184,77,.4);background:rgba(255,184,77,.1);padding:1px 6px;border-radius:20px;}
+  @keyframes stampIn{0%{opacity:0;transform:scale(1.8) rotate(-8deg);}60%{opacity:1;transform:scale(.9) rotate(2deg);}100%{opacity:1;transform:scale(1) rotate(-4deg);}}
+  .msg-text{font-size:14.5px;line-height:1.5;color:#dcdce0;word-wrap:break-word;white-space:pre-wrap;}
+  .msg-row.pending .msg-text{opacity:.55;}
+
+  /* ---------- BARRA DE RESPOSTA (composer) ---------- */
+  #reply-bar{display:none;align-items:center;justify-content:space-between;gap:10px;background:var(--bg-composer);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:8px;padding:7px 12px;margin-bottom:8px;font-size:12.5px;color:var(--text-muted);}
+  #reply-bar.show{display:flex;}
+  #reply-bar-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #reply-bar button{flex-shrink:0;background:none;border:none;color:var(--text-faint);font-size:15px;width:24px;height:24px;border-radius:6px;}
+  #reply-bar button:hover{background:var(--bg-hover);color:var(--text);}
+
+  /* ---------- REFERÊNCIA DE RESPOSTA / ENCAMINHADA (dentro da mensagem) ---------- */
+  .reply-ref{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-faint);margin-bottom:3px;}
+  .reply-ref .reply-user{color:var(--accent-2);font-weight:600;}
+  .reply-ref .reply-snippet{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:320px;}
+
+  /* ---------- REAÇÕES ---------- */
+  .msg-reactions{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;}
+  .reaction-pill{display:flex;align-items:center;gap:5px;background:var(--bg-composer);border:1px solid var(--border);border-radius:20px;padding:2px 9px;font-size:12px;color:var(--text-muted);transition:border-color .12s ease,background .12s ease;}
+  .reaction-pill:hover{border-color:var(--accent-2);}
+  .reaction-pill.mine{background:var(--accent-dim);border-color:var(--accent);color:var(--text);}
+
+  /* ---------- BARRA DE AÇÕES FLUTUANTE (reagir / responder / apagar) ---------- */
+  .msg-toolbar{position:absolute;top:-14px;right:16px;display:flex;align-items:center;gap:1px;background:var(--bg-panel);border:1px solid var(--border);border-radius:8px;padding:3px;box-shadow:0 4px 14px rgba(0,0,0,.4);opacity:0;pointer-events:none;transform:translateY(4px);transition:opacity .1s ease,transform .1s ease;z-index:6;}
+  .msg-row:hover .msg-toolbar, .msg-row.toolbar-open .msg-toolbar{opacity:1;pointer-events:auto;transform:translateY(0);}
+  .msg-toolbar button{width:28px;height:28px;border-radius:6px;border:none;background:none;font-size:15px;display:flex;align-items:center;justify-content:center;color:var(--text-muted);flex-shrink:0;}
+  .msg-toolbar button:hover{background:var(--bg-hover);color:var(--text);transform:scale(1.1);}
+
+  .msg-more-menu{display:none;position:absolute;top:16px;right:16px;background:var(--bg-panel);border:1px solid var(--border);border-radius:10px;padding:6px;min-width:200px;box-shadow:0 12px 32px rgba(0,0,0,.5);z-index:7;}
+  .msg-more-menu.show{display:block;}
+  .msg-more-menu button{width:100%;text-align:left;background:none;border:none;color:var(--text);padding:9px 10px;border-radius:6px;font-size:13px;}
+  .msg-more-menu button:hover{background:var(--bg-hover);}
+  .msg-more-menu button.danger{color:var(--danger);}
+  .msg-more-menu button.danger:hover{background:rgba(255,92,108,.12);}
+
+  #empty-hint{margin:auto;text-align:center;color:var(--text-faint);padding:40px;}
+  #empty-hint .big{font-family:'Space Grotesk',sans-serif;font-size:22px;color:var(--text-muted);margin-bottom:6px;font-weight:700;}
+
+  /* ---------- COMPOSER ---------- */
+  #composer-wrap{padding:0 20px 22px;flex-shrink:0;position:relative;}
+  /* ---------- SISTEMA DE @MENÇÃO ---------- */
+  .mention{background:rgba(55,76,230,.18);color:var(--accent-2);padding:0 3px;border-radius:4px;font-weight:600;}
+  #mention-dropdown{position:absolute;left:20px;right:20px;bottom:calc(100% + 6px);background:var(--bg-panel-alt);border:1px solid var(--border);border-radius:10px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.5);max-height:220px;overflow-y:auto;z-index:15;}
+  .mention-item{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:7px;cursor:pointer;font-size:13.5px;}
+  .mention-item.active,.mention-item:hover{background:var(--bg-hover);}
+  .mention-item .avatar{flex-shrink:0;}
+  #composer{background:var(--bg-composer);border:1px solid var(--border);border-radius:14px;display:flex;align-items:flex-end;gap:8px;padding:10px 10px 10px 16px;}
+  #composer textarea{flex:1;background:none;border:none;color:var(--text);font-size:14.5px;line-height:1.4;resize:none;max-height:160px;padding:6px 0;}
+  #composer textarea::placeholder{color:var(--text-faint);}
+  #composer textarea:focus{outline:none;}
+  #send-stamp{width:38px;height:38px;flex-shrink:0;border-radius:11px;border:none;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-size:17px;transition:transform .12s ease,background .12s ease;}
+  #send-stamp:hover{background:#ffc45f;}
+  #send-stamp:active{transform:scale(.85) rotate(-6deg);}
+  #send-stamp:disabled{opacity:.4;cursor:default;transform:none!important;}
+
+  /* ---------- ATTACH BUTTON ---------- */
+  #attach-btn{width:38px;height:38px;flex-shrink:0;border-radius:11px;border:none;background:none;color:var(--text-muted);display:flex;align-items:center;justify-content:center;font-size:18px;transition:background .12s ease,color .12s ease,transform .12s ease;margin-bottom:0;}
+  #attach-btn:hover{background:var(--bg-hover);color:var(--accent-2);}
+  #attach-btn:active{transform:scale(.88);}
+  #attach-btn:disabled{opacity:.35;cursor:default;}
+
+  /* ---------- GIF / FIGURINHAS placeholders (composer) ---------- */
+  #gif-badge-btn{flex-shrink:0;height:24px;padding:0 7px;border-radius:5px;border:1.5px solid var(--text-faint);background:none;color:var(--text-faint);font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:10.5px;letter-spacing:.3px;display:flex;align-items:center;justify-content:center;}
+  #gif-badge-btn:hover{color:var(--text);border-color:var(--text);}
+  .composer-icon-btn{width:34px;height:34px;flex-shrink:0;border-radius:9px;border:none;background:none;color:var(--text-muted);display:flex;align-items:center;justify-content:center;font-size:16px;transition:background .12s ease,color .12s ease;}
+  .composer-icon-btn:hover{background:var(--bg-hover);color:var(--accent-2);}
+
+  /* ---------- EMOJI (composer) ---------- */
+  #emoji-btn{width:38px;height:38px;flex-shrink:0;border-radius:11px;border:none;background:none;color:var(--text-muted);display:flex;align-items:center;justify-content:center;font-size:18px;transition:background .12s ease,color .12s ease,transform .12s ease;}
+  #emoji-btn:hover{background:var(--bg-hover);color:var(--accent-2);}
+  #emoji-btn:active{transform:scale(.88);}
+  #emoji-btn.active{color:var(--accent);background:var(--bg-hover);}
+  #emoji-panel{display:none;position:absolute;bottom:calc(100% + 8px);right:0;width:320px;max-height:340px;background:var(--bg-panel);border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.5);z-index:40;flex-direction:column;overflow:hidden;}
+  #emoji-panel.show{display:flex;}
+  #emoji-panel-tabs{flex-shrink:0;display:flex;gap:4px;padding:8px 8px 0;border-bottom:1px solid var(--border);}
+  #emoji-panel-tabs button{background:none;border:none;color:var(--text-faint);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:11.5px;padding:8px 9px;cursor:pointer;border-radius:6px 6px 0 0;border-bottom:2px solid transparent;}
+  #emoji-panel-tabs button:hover{color:var(--text-muted);}
+  #emoji-panel-tabs button.active{color:var(--text);border-bottom-color:var(--accent);}
+  #emoji-panel-search{flex-shrink:0;padding:10px;border-bottom:1px solid var(--border);}
+  #emoji-panel-search input{width:100%;background:var(--bg-composer);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:var(--text);font-size:13px;}
+  #emoji-panel-search input:focus{outline:none;border-color:var(--accent);}
+  #emoji-panel-grid{flex:1;overflow-y:auto;padding:8px;display:grid;grid-template-columns:repeat(8,1fr);gap:2px;}
+  #emoji-panel-grid span{font-size:20px;display:flex;align-items:center;justify-content:center;height:32px;border-radius:6px;cursor:pointer;}
+  #emoji-panel-grid span:hover{background:var(--bg-hover);}
+
+  /* ---------- PENDING ATTACHMENT PREVIEW (composer) ---------- */
+  #attach-preview-wrap{display:none;padding:0 0 8px;}
+  #attach-preview-wrap.show{display:block;}
+  .attach-chip{display:flex;align-items:center;gap:10px;background:var(--bg-composer);border:1px solid var(--border);border-radius:12px;padding:8px 10px;position:relative;}
+  .attach-chip .chip-thumb{width:40px;height:40px;border-radius:8px;background:var(--bg-hover);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:18px;overflow:hidden;color:var(--text-muted);}
+  .attach-chip .chip-thumb img{width:100%;height:100%;object-fit:cover;}
+  .attach-chip .chip-info{flex:1;min-width:0;}
+  .attach-chip .chip-name{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .attach-chip .chip-meta{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text-faint);margin-top:2px;}
+  .attach-chip.error .chip-meta{white-space:normal;color:var(--danger);line-height:1.35;}
+  .attach-chip .chip-remove{flex-shrink:0;background:none;border:none;color:var(--text-faint);width:26px;height:26px;border-radius:6px;font-size:14px;display:flex;align-items:center;justify-content:center;}
+  .attach-chip .chip-remove:hover{background:var(--bg-hover);color:var(--danger);}
+
+  /* ---------- ATTACHMENT INSIDE A MESSAGE ---------- */
+  .msg-attachment{margin-top:6px;max-width:340px;}
+  .msg-attachment img.att-img{max-width:340px;max-height:280px;border-radius:10px;display:block;cursor:pointer;border:1px solid var(--border);}
+  .msg-attachment video.att-video{max-width:340px;max-height:300px;border-radius:10px;display:block;border:1px solid var(--border);background:#000;}
+  .att-file-card{display:flex;align-items:center;gap:10px;background:var(--bg-composer);border:1px solid var(--border);border-radius:10px;padding:9px 12px;text-decoration:none;max-width:320px;transition:background .12s ease,border-color .12s ease;}
+  .att-file-card:hover{background:var(--bg-hover);border-color:#2a2a30;}
+  .att-file-card .att-file-icon{width:34px;height:34px;border-radius:8px;background:var(--accent-dim);color:var(--accent-2);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:16px;}
+  .att-file-card .att-file-info{min-width:0;flex:1;}
+  .att-file-card .att-file-name{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .att-file-card .att-file-meta{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text-faint);margin-top:1px;}
+  #composer-hint{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text-faint);margin:8px 4px 0;display:flex;justify-content:space-between;}
+
+  /* ---------- OVERLAYS (login / settings) ---------- */
+  /* ---------- BOOT SPLASH ---------- */
+  #boot-splash{position:fixed;inset:0;background:var(--bg-void);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1000;transition:opacity .4s ease;padding:20px;text-align:center;}
+  #boot-splash.hidden{opacity:0;pointer-events:none;}
+  #boot-splash .boot-mark{width:76px;height:76px;border-radius:22px;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;font-family:'Space Grotesk',sans-serif;animation:boot-spin 1.1s cubic-bezier(.65,.05,.36,1) infinite;box-shadow:0 0 40px rgba(91,110,255,.35);}
+  @keyframes boot-spin{0%{transform:rotate(0deg) scale(1);}50%{transform:rotate(180deg) scale(.88);}100%{transform:rotate(360deg) scale(1);}}
+  #boot-splash .boot-tip-label{margin-top:34px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:1px;color:var(--text-faint);text-transform:uppercase;font-weight:600;}
+  #boot-splash .boot-tip{margin-top:10px;max-width:420px;font-size:14.5px;line-height:1.55;color:var(--text-muted);min-height:44px;transition:opacity .35s ease;}
+  #boot-splash .boot-tip.fade{opacity:0;}
+  .overlay{position:fixed;inset:0;background:rgba(6,6,7,.85);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;}
+  .overlay.hidden{display:none;}
+  .card{width:380px;max-width:100%;max-height:90vh;overflow-y:auto;background:var(--bg-panel);border:1px solid var(--border);border-radius:16px;padding:30px 26px 26px;box-shadow:0 20px 60px rgba(0,0,0,.5);}
+  .card .mark{width:52px;height:52px;border-radius:16px;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:24px;font-weight:700;font-family:'Space Grotesk',sans-serif;transform:rotate(-4deg);}
+  .card h1{font-family:'Space Grotesk',sans-serif;font-size:21px;margin:0 0 4px;text-align:center;}
+  .card .sub{color:var(--text-faint);font-size:12.5px;margin:0 0 20px;font-family:'IBM Plex Mono',monospace;text-align:center;}
+  .field-label{font-size:11.5px;color:var(--text-muted);font-weight:600;margin:0 0 6px;display:block;letter-spacing:.2px;}
+  .card input, .card textarea{width:100%;background:var(--bg-panel-alt);border:1px solid var(--border);color:var(--text);padding:11px 13px;border-radius:9px;font-size:14px;margin-bottom:14px;}
+  .card input::placeholder, .card textarea::placeholder{color:var(--text-faint);}
+  .card textarea{resize:none;}
+  .code-row{position:relative;}
+  .code-row input{padding-right:76px;font-family:'IBM Plex Mono',monospace;letter-spacing:1px;}
+  .code-row .code-actions{position:absolute;right:8px;top:8px;display:flex;gap:4px;}
+  .code-row .code-actions button{background:var(--bg-hover);border:none;color:var(--text-muted);font-size:11px;padding:5px 8px;border-radius:6px;font-family:'Inter',sans-serif;}
+  .code-row .code-actions button:hover{color:var(--text);background:#2a2a30;}
+  .btn-primary{width:100%;background:var(--accent);color:var(--on-accent);border:none;padding:12px;border-radius:9px;font-weight:700;font-size:14px;font-family:'Space Grotesk',sans-serif;transition:background .12s ease;}
+  .btn-primary:hover{background:#ffc45f;}
+  .btn-secondary{width:100%;background:none;color:var(--text-muted);border:1px solid var(--border);padding:11px;border-radius:9px;font-weight:600;font-size:13.5px;margin-top:10px;}
+  .btn-secondary:hover{background:var(--bg-hover);color:var(--text);}
+  .btn-danger{width:100%;background:none;color:var(--danger);border:1px solid rgba(255,92,108,.35);padding:11px;border-radius:9px;font-weight:600;font-size:13.5px;margin-top:22px;}
+  .btn-danger:hover{background:rgba(255,92,108,.08);}
+  .err{color:var(--danger);font-size:12px;margin-top:-6px;margin-bottom:10px;min-height:14px;font-family:'IBM Plex Mono',monospace;}
+  .ok-msg{color:var(--online);font-size:12px;margin-top:-6px;margin-bottom:10px;font-family:'IBM Plex Mono',monospace;}
+
+  .tabs{display:flex;background:var(--bg-panel-alt);border-radius:9px;padding:3px;margin-bottom:18px;}
+  .tabs button{flex:1;background:none;border:none;color:var(--text-faint);font-size:13px;font-weight:600;padding:9px;border-radius:7px;}
+  .tabs button.active{background:var(--bg-hover);color:var(--text);}
+
+  .photo-row{display:flex;align-items:center;gap:14px;margin-bottom:6px;}
+  .photo-actions{display:flex;flex-direction:column;gap:6px;}
+  .btn-file{background:var(--bg-panel-alt);border:1px solid var(--border);color:var(--text-muted);font-size:12.5px;font-weight:600;padding:8px 14px;border-radius:8px;text-align:center;display:inline-block;}
+  .btn-file:hover{background:var(--bg-hover);color:var(--text);}
+  .btn-file-remove{background:none;color:var(--text-faint);border:1px solid var(--border);}
+  .btn-file-remove:hover{color:var(--danger);border-color:rgba(255,92,108,.35);}
+  .avatar-picker{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;}
+  .avatar-opt{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;border:2px solid transparent;background:var(--bg-panel-alt);}
+  .avatar-opt.selected{border-color:var(--accent);}
+  .color-picker{display:flex;gap:8px;margin-bottom:16px;}
+  .color-opt{width:26px;height:26px;border-radius:50%;border:2px solid transparent;padding:0;}
+  .color-opt.selected{border-color:#fff;transform:scale(1.1);}
+
+  .settings-note{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-faint);line-height:1.5;background:var(--bg-panel-alt);border:1px solid var(--border);border-radius:9px;padding:10px 12px;margin-top:16px;}
+
+  .close-x{position:absolute;top:14px;right:14px;background:none;border:none;color:var(--text-faint);font-size:18px;width:28px;height:28px;border-radius:6px;}
+  .close-x:hover{background:var(--bg-hover);color:var(--text);}
+
+  #my-identity{display:flex;align-items:center;gap:8px;flex:1;min-width:0;border-radius:8px;padding:4px;margin:-4px;}
+  #my-identity:hover{background:var(--bg-hover);}
+  .msg-row .gutter .avatar, .msg-row .head .who{cursor:pointer;}
+  #profile-card{text-align:center;padding-top:0;overflow:hidden;}
+  #profile-banner{height:80px;margin:-30px -26px 0;background:linear-gradient(135deg,#5b6eff,#3547d1);}
+  #profile-popup-avatar{border:5px solid var(--bg-panel);margin-top:-36px!important;}
+  #profile-popup-name{margin-top:4px;text-align:left;}
+  .profile-section-title{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:13px;color:var(--text);margin:16px 0 8px;padding-top:14px;border-top:1px solid var(--border);}
+  .profile-since-row{display:flex;gap:18px;flex-wrap:wrap;}
+  .profile-since-item{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-muted);max-width:150px;}
+  .profile-since-item .since-icon{width:20px;height:20px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;background:var(--accent-dim);}
+  .profile-roles-row{display:flex;flex-wrap:wrap;gap:6px;}
+  .role-pill{display:inline-flex;align-items:center;gap:5px;background:var(--bg-panel-alt);border:1px solid var(--border);border-radius:6px;padding:3px 8px 3px 6px;font-size:12px;font-weight:600;color:var(--text);}
+  .role-pill .role-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+  #profile-popup-roles-editor{margin-top:10px;}
+  #profile-popup-roles-editor label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-muted);padding:5px 0;cursor:pointer;}
+  #profile-popup-roles-editor label:hover{color:var(--text);}
+  #profile-popup-roles-editor .role-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+  .role-manage-row{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid var(--border);}
+  .role-manage-row:last-child{border-bottom:none;}
+  .role-manage-row .role-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0;}
+  .role-manage-row .role-manage-name{flex:1;font-size:13.5px;font-weight:600;}
+  .role-manage-row .role-manage-del{background:none;border:none;color:var(--text-faint);font-size:13px;padding:4px 6px;border-radius:5px;}
+  .role-manage-row .role-manage-del:hover{background:rgba(255,92,108,.12);color:var(--danger);}
+  .banner-opt-row{display:flex;gap:8px;justify-content:center;margin:6px 0 16px;flex-wrap:wrap;}
+  .banner-opt{width:34px;height:34px;border-radius:8px;border:2px solid transparent;flex-shrink:0;}
+  .banner-opt.selected{border-color:var(--text);}
+
+  #mobile-toggle-open{display:none;}
+  @media (max-width:820px){
+    #rail{width:60px;}
+    .server-icon{width:40px;height:40px;font-size:14px;}
+    #sidebar{position:fixed;left:60px;top:0;bottom:0;transform:translateX(-110%);transition:transform .2s ease;z-index:50;box-shadow:20px 0 40px rgba(0,0,0,.4);}
+    #sidebar.open{transform:translateX(0);}
+    #chat-header .topic{display:none;}
+    #mobile-toggle-open{display:flex;background:none;border:none;color:var(--text);font-size:18px;margin-right:6px;align-items:center;justify-content:center;}
+
+    /* alvos de toque maiores + sem zoom automático do iOS (inputs <16px disparam zoom) */
+    .channel-row{padding:11px 10px;font-size:15px;}
+    #composer textarea{font-size:16px;}
+    .card input, .card textarea{font-size:16px;}
+    #send-stamp{width:42px;height:42px;font-size:19px;}
+    #user-panel{height:60px;}
+    #user-panel .icon-btn{width:36px;height:36px;font-size:17px;}
+    .card{padding:24px 18px 20px;}
+    #composer-wrap{padding-bottom:calc(18px + env(safe-area-inset-bottom));}
+    #rail{padding-top:calc(12px + env(safe-area-inset-top));}
+
+    /* barra de ações da mensagem: maior e sempre visível ao tocar (sem hover no celular) */
+    .msg-toolbar{top:-20px;gap:2px;}
+    .msg-toolbar button{width:38px;height:38px;font-size:18px;}
+    .msg-more-menu{min-width:220px;}
+    .msg-more-menu button{padding:12px 10px;font-size:14px;}
+    .reaction-pill{padding:4px 10px;font-size:13px;}
+
+    #members-panel{display:flex!important;position:fixed;right:0;top:0;bottom:0;width:78%;max-width:280px;transform:translateX(110%);transition:transform .2s ease;z-index:50;box-shadow:-20px 0 40px rgba(0,0,0,.4);}
+    #members-panel.show{transform:translateX(0);}
+    #emoji-panel{width:280px;right:-4px;}
+    #gif-badge-btn{display:none;}
+    #composer .composer-icon-btn[title="Figurinhas"]{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<!-- BOOT SPLASH -->
+<div id="boot-splash">
+  <div class="boot-mark">✓</div>
+  <div class="boot-tip-label">Você sabia que</div>
+  <div class="boot-tip" id="boot-tip-text"></div>
+</div>
+
+<!-- SDK "compat" do Firebase: script clássico (não-module), carrega e roda em
+     ordem, sem o efeito "defer" dos módulos ES. Mais previsível dentro de um
+     único arquivo HTML como este. -->
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyA7JcW_7_SgJpSmHpty-5yDWrKp31fE3jc",
+    authDomain: "confirm-9488c.firebaseapp.com",
+    projectId: "confirm-9488c",
+    storageBucket: "confirm-9488c.firebasestorage.app",
+    messagingSenderId: "1066623403372",
+    appId: "1:1066623403372:web:dd3e0873e643463a21df49",
+    measurementId: "G-97YS23CW0Q"
+  };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+</script>
+
+<div id="app">
+  <div id="rail"></div>
+
+  <div id="sidebar">
+    <div id="server-header">
+      <div class="name" id="server-name">—</div>
+      <button class="invite-btn" id="manage-roles-btn" title="Gerenciar cargos" style="display:none;background:var(--bg-hover);margin-right:6px;" onclick="openRolesOverlay()">🏷 Cargos</button>
+      <button class="invite-btn" title="Convidar pessoas" onclick="generateInvite()">＋ Convidar</button>
+    </div>
+    <div id="channel-list"></div>
+    <div id="user-panel">
+      <div id="my-identity" onclick="openProfilePopup(me, true)">
+        <div class="avatar" id="my-avatar"><span class="status-dot"></span></div>
+        <div class="who">
+          <div class="uname" id="my-uname">—</div>
+          <div class="utag" id="my-status">online</div>
+        </div>
+      </div>
+      <button class="icon-btn" title="Configurações" onclick="openSettings()">⚙</button>
+      <button class="icon-btn logout-btn" title="Sair" onclick="switchDevice()">⏻</button>
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="chat-header">
+      <button id="mobile-toggle-open" onclick="document.getElementById('sidebar').classList.add('open')">☰</button>
+      <span class="hash">#</span>
+      <span class="cname" id="header-cname">geral</span>
+      <span class="topic" id="header-topic">bem-vindo ao Confirm</span>
+      <span class="stamp-badge" id="sync-badge"><span class="dot"></span><span id="sync-label">AO VIVO</span></span>
+      <button id="members-toggle-btn" onclick="toggleMembersPanel()" title="Pessoas">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </button>
+    </div>
+    <div id="messages"></div>
+    <div id="composer-wrap">
+      <div id="reply-bar">
+        <span id="reply-bar-text"></span>
+        <button onclick="cancelReply()" title="Cancelar resposta">✕</button>
+      </div>
+      <div id="attach-preview-wrap"></div>
+      <div id="mention-dropdown" style="display:none;"></div>
+      <div id="composer">
+        <input type="file" id="attach-input-media" accept="image/*" style="display:none;" onchange="handleAttachSelect(event)">
+        <button id="attach-btn" onclick="document.getElementById('attach-input-media').click()" title="Anexar foto">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a5.5 5.5 0 0 1-7.78-7.78l9.19-9.19a3.67 3.67 0 0 1 5.19 5.19l-9.2 9.19a1.83 1.83 0 0 1-2.59-2.59l8.49-8.48"/></svg>
+        </button>
+        <textarea id="msg-input" rows="1" placeholder="Mensagem em #geral" onkeydown="handleKey(event)" oninput="autoGrow(this); handleMentionInput(this)"></textarea>
+        <button id="gif-badge-btn" type="button" onclick="showComingSoon('GIF')" title="GIF">GIF</button>
+        <button class="composer-icon-btn" type="button" onclick="document.getElementById('attach-input-media').click()" title="Mídia">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+        </button>
+        <button class="composer-icon-btn" type="button" onclick="showComingSoon('Figurinhas')" title="Figurinhas">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-8-8"/><path d="M20 12h-6a2 2 0 0 1-2-2V4"/></svg>
+        </button>
+        <div style="position:relative;flex-shrink:0;">
+          <button id="emoji-btn" type="button" onclick="toggleEmojiPanel()" title="Emoji">🙂</button>
+          <div id="emoji-panel">
+            <div id="emoji-panel-tabs">
+              <button type="button" onclick="showComingSoon('GIFs')">GIFs</button>
+              <button type="button" onclick="showComingSoon('Mídia')">Mídia</button>
+              <button type="button" onclick="showComingSoon('Figurinhas')">Figurinhas</button>
+              <button type="button" class="active">Emojis</button>
+            </div>
+            <div id="emoji-panel-search"><input type="text" id="emoji-search-input" placeholder="Encontre o emoji dos seus sonhos" oninput="filterEmojiPanel(this.value)"></div>
+            <div id="emoji-panel-grid"></div>
+          </div>
+        </div>
+        <button id="send-stamp" onclick="sendMessage()" title="Enviar (confirmar)">✓</button>
+      </div>
+      <div id="composer-hint"><span>Enter para confirmar e enviar · Shift+Enter para nova linha</span><span id="visible-note">visível para quem estiver neste servidor</span></div>
+    </div>
+  </div>
+
+  <div id="members-panel">
+    <div id="members-header">Pessoas</div>
+    <div id="members-list"><div class="members-empty">Carregando...</div></div>
+  </div>
+
+  <div id="dm-view">
+    <div id="dm-people">
+      <div id="dm-people-header">
+        <input type="text" id="dm-people-search" placeholder="Troca rápida" oninput="filterDmPeopleList(this.value)">
+      </div>
+      <div id="dm-people-cat">
+        <span>Mensagens diretas</span>
+        <button class="cat-add-btn" title="Nova mensagem" onclick="showComingSoon('Nova mensagem direta')">＋</button>
+      </div>
+      <div id="dm-people-list"><div class="members-empty">Carregando...</div></div>
+    </div>
+    <div id="dm-chat">
+      <div id="dm-chat-header">Selecione uma conversa</div>
+      <div id="dm-empty-hint">Escolha alguém na lista ao lado pra começar uma conversa privada.</div>
+      <div id="dm-messages" style="display:none;"></div>
+      <div id="dm-composer-wrap" class="disabled">
+        <div id="dm-composer">
+          <textarea id="dm-input" rows="1" placeholder="Mensagem" onkeydown="handleDmKey(event)" oninput="autoGrow(this)"></textarea>
+          <button id="dm-send-btn" onclick="sendDmMessage()" title="Enviar">✓</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div class="overlay" id="login-overlay">
+  <div class="card">
+    <div class="mark">✓</div>
+    <h1>Confirm</h1>
+    <p class="sub">mensagem enviada é mensagem confirmada</p>
+
+    <div class="tabs">
+      <button id="tab-new" class="active" onclick="switchTab('new')">Criar perfil</button>
+      <button id="tab-login" onclick="switchTab('login')">Entrar com código</button>
+    </div>
+
+    <div id="tab-content-new">
+      <label class="field-label">Como podemos te chamar?</label>
+      <input id="new-username" placeholder="Seu nome ou apelido" maxlength="24">
+      <label class="field-label">Crie um código secreto (sua senha)</label>
+      <input id="new-code" placeholder="ex: girassol-217" maxlength="40" oninput="checkAdminCodeField('new')">
+      <div id="new-admin-extra-wrap" style="display:none;">
+        <label class="field-label">Este código é reservado — digite o código extra de segurança</label>
+        <input id="new-admin-extra" placeholder="código extra" maxlength="40">
+      </div>
+      <div class="err" id="new-err"></div>
+      <button class="btn-primary" onclick="doCreate()">Criar e entrar</button>
+    </div>
+
+    <div id="tab-content-login" style="display:none;">
+      <label class="field-label">Seu código secreto</label>
+      <input id="login-code" placeholder="Digite seu código" maxlength="40" oninput="checkAdminCodeField('login')" onkeydown="if(event.key==='Enter')doLogin()">
+      <div id="login-admin-extra-wrap" style="display:none;">
+        <label class="field-label">Código extra de segurança</label>
+        <input id="login-admin-extra" placeholder="código extra" maxlength="40" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <div class="err" id="login-err"></div>
+      <button class="btn-primary" onclick="doLogin()">Entrar</button>
+    </div>
+
+    <div class="settings-note">Este link é compartilhado: qualquer pessoa com o link vê os mesmos canais e mensagens. Guarde bem seu código — é ele que dá acesso ao seu perfil, inclusive em outro aparelho.</div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div class="overlay hidden" id="settings-overlay">
+  <div class="card" style="position:relative;">
+    <button class="close-x" onclick="closeSettings()">✕</button>
+    <div class="mark">⚙</div>
+    <h1>Configurações</h1>
+    <p class="sub">seu perfil, seu código, do seu jeito</p>
+
+    <label class="field-label">Nome de exibição</label>
+    <input id="set-username" maxlength="24">
+
+    <label class="field-label">Status</label>
+    <input id="set-status" maxlength="40" placeholder="ex: disponível, ocupado, brb...">
+
+    <label class="field-label">Pronomes</label>
+    <input id="set-pronouns" maxlength="20" placeholder="ex: ele/dele, ela/dela, elu/delu...">
+
+    <label class="field-label">Foto de perfil</label>
+    <div class="photo-row">
+      <div class="avatar" id="set-photo-preview" style="width:56px;height:56px;font-size:22px;"></div>
+      <div class="photo-actions">
+        <label class="btn-file" for="photo-input">Escolher foto</label>
+        <input type="file" id="photo-input" accept="image/*" style="display:none;" onchange="handlePhotoUpload(event)">
+        <button type="button" class="btn-file btn-file-remove" id="photo-remove-btn" onclick="removePhoto()">Remover</button>
+      </div>
+    </div>
+    <div class="err" id="photo-err"></div>
+
+    <label class="field-label">Ou escolha um emoji</label>
+    <div class="avatar-picker" id="avatar-picker"></div>
+
+    <label class="field-label">Cor</label>
+    <div class="color-picker" id="color-picker"></div>
+
+    <label class="field-label">Cor do banner (perfil)</label>
+    <div class="banner-opt-row" id="banner-picker"></div>
+
+    <div class="err" id="set-err"></div>
+    <div class="ok-msg" id="set-ok"></div>
+    <button class="btn-primary" onclick="saveSettings()">Salvar alterações</button>
+
+    <label class="field-label" style="margin-top:20px;">Seu código de acesso</label>
+    <div class="code-row">
+      <input id="set-code" type="password" readonly>
+      <div class="code-actions">
+        <button onclick="toggleCodeVisibility()" id="code-toggle-btn">mostrar</button>
+        <button onclick="copyCode()">copiar</button>
+      </div>
+    </div>
+    <div class="settings-note">Use este código pra entrar no mesmo perfil em outro aparelho. Quem souber o código, acessa o perfil — não compartilhe com estranhos.</div>
+
+    <button class="btn-secondary" onclick="switchDevice()">Trocar de perfil neste aparelho</button>
+    <button class="btn-danger" onclick="wipeProfile()">Apagar meu perfil</button>
+  </div>
+</div>
+
+<!-- SERVIDORES: criar ou entrar com convite -->
+<div class="overlay hidden" id="server-overlay">
+  <div class="card" style="position:relative;">
+    <button class="close-x" onclick="closeServerOverlay()">✕</button>
+    <div class="mark">🧭</div>
+    <h1>Servidores</h1>
+    <p class="sub">crie o seu ou entre com um convite</p>
+
+    <div class="tabs">
+      <button id="stab-create" class="active" onclick="switchServerTab('create')">Criar servidor</button>
+      <button id="stab-join" onclick="switchServerTab('join')">Entrar com convite</button>
+    </div>
+
+    <div id="stab-content-create">
+      <label class="field-label">Nome do servidor</label>
+      <input id="server-name-input" placeholder="ex: Galera do cursinho" maxlength="30" onkeydown="if(event.key==='Enter')createServer()">
+      <div class="err" id="server-create-err"></div>
+      <button class="btn-primary" onclick="createServer()">Criar servidor</button>
+    </div>
+
+    <div id="stab-content-join" style="display:none;">
+      <label class="field-label">Código do convite</label>
+      <input id="invite-join-input" placeholder="ex: a1b2c3d4" onkeydown="if(event.key==='Enter')joinWithInvite()">
+      <div class="err" id="invite-join-err"></div>
+      <button class="btn-primary" onclick="joinWithInvite()">Entrar no servidor</button>
+    </div>
+
+    <div class="settings-note">Servidores são espaços separados: quem está só no seu servidor privado não vê nem conversa com quem está em outros servidores.</div>
+  </div>
+</div>
+
+<!-- CONVITE GERADO -->
+<div class="overlay hidden" id="invite-overlay">
+  <div class="card" style="position:relative;">
+    <button class="close-x" onclick="document.getElementById('invite-overlay').classList.add('hidden')">✕</button>
+    <div class="mark">✉️</div>
+    <h1>Convite gerado</h1>
+    <p class="sub">envie este código pra quem você quer convidar</p>
+    <div class="code-row">
+      <input id="invite-code-display" readonly style="font-family:'IBM Plex Mono',monospace;letter-spacing:2px;text-align:center;font-weight:600;">
+    </div>
+    <button class="btn-primary" onclick="copyInviteCode()">Copiar código</button>
+    <div class="ok-msg" id="invite-copy-ok" style="text-align:center;"></div>
+    <div class="settings-note">Quem colar esse código em "Entrar com convite" entra neste servidor. O código não expira — revogar convites ainda não está implementado.</div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="roles-overlay">
+  <div class="card" style="position:relative;">
+    <button class="close-x" onclick="closeRolesOverlay()">✕</button>
+    <div class="mark">🏷</div>
+    <h1>Cargos do servidor</h1>
+    <p class="sub">crie cargos e atribua no perfil de cada pessoa</p>
+
+    <div id="roles-list" style="text-align:left;margin-bottom:18px;"></div>
+
+    <label class="field-label">Novo cargo</label>
+    <input id="new-role-name" maxlength="24" placeholder="ex: Moderador, VIP, BRer...">
+    <label class="field-label">Cor</label>
+    <div class="color-picker" id="new-role-color-picker"></div>
+    <div class="err" id="role-err"></div>
+    <button class="btn-primary" onclick="createRole()">Criar cargo</button>
+  </div>
+</div>
+
+<!-- POPUP DE PERFIL -->
+<!-- ENCAMINHAR MENSAGEM -->
+<div class="overlay hidden" id="forward-overlay">
+  <div class="card" style="position:relative;">
+    <button class="close-x" onclick="document.getElementById('forward-overlay').classList.add('hidden')">✕</button>
+    <div class="mark">➜</div>
+    <h1>Encaminhar</h1>
+    <p class="sub">escolha o canal de destino</p>
+    <div id="forward-channel-list" style="max-height:280px;overflow-y:auto;text-align:left;"></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="profile-overlay">
+  <div class="card" id="profile-card" style="position:relative;">
+    <button class="close-x" onclick="closeProfilePopup()">✕</button>
+    <div id="profile-banner"></div>
+    <div class="avatar" id="profile-popup-avatar" style="width:72px;height:72px;font-size:30px;margin:0 0 12px;"></div>
+    <h1 id="profile-popup-name" style="text-align:left;">—</h1>
+    <p class="sub" id="profile-popup-tag" style="text-align:left;margin:0 0 6px;"></p>
+    <p id="profile-popup-pronouns" style="color:var(--text-muted);font-size:13px;margin:0 0 16px;"></p>
+
+    <div id="profile-popup-since-wrap" style="display:none;">
+      <div class="profile-section-title">Membro desde</div>
+      <div id="profile-popup-since" class="profile-since-row"></div>
+    </div>
+
+    <div id="profile-popup-roles-wrap" style="display:none;">
+      <div class="profile-section-title">Cargos</div>
+      <div id="profile-popup-roles" class="profile-roles-row"></div>
+    </div>
+
+    <div id="profile-popup-roles-editor" style="display:none;"></div>
+
+    <p id="profile-popup-status" style="color:var(--text-muted);font-size:13px;margin:0 0 6px;"></p>
+    <p class="sub" id="profile-popup-code" style="text-align:left;"></p>
+    <div id="profile-popup-actions" style="margin-top:14px;"></div>
+  </div>
+</div>
+
+<script>
+/* ---------------- CONFIG ---------------- */
+const DEFAULT_SERVER_ID = 'default';
+const DEFAULT_CHANNELS = [
+  {cat:'canais de texto', items:[
+    {id:'geral', topic:'bem-vindo ao Confirm — apresente-se aqui'},
+    {id:'ideias', topic:'sugestões e ideias soltas'},
+    {id:'ajuda', topic:'travou em algo? pergunte aqui'},
+  ]},
+  {cat:'off-topic', items:[
+    {id:'memes', topic:'só zoeira'},
+    {id:'musica', topic:'o que você está ouvindo?'},
+  ]}
+];
+
+const AVATAR_OPTS = ['😀','😎','🦊','🐼','🐸','🌵','🍄','🎧','🛰️','🔥','⚡','🌊'];
+const COLOR_OPTS = ['#f2a93b','#7c8bff','#3ddc84','#ff8fb1','#5ec8ff','#ffcf5c','#ff8a5c','#c792ea'];
+const BANNER_OPTS = [
+  'linear-gradient(135deg,#5b6eff,#3547d1)',
+  'linear-gradient(135deg,#3ddc84,#1a8f52)',
+  'linear-gradient(135deg,#ff8fb1,#d13f74)',
+  'linear-gradient(135deg,#ffcf5c,#e08a1e)',
+  'linear-gradient(135deg,#c792ea,#7c3fae)',
+  'linear-gradient(135deg,#5ec8ff,#1c78c4)'
+];
+
+function tsAgo(min){ return Date.now() - min*60000; }
+// Mensagens de exemplo — só semeadas no servidor padrão (Confirm HQ), nunca em
+// servidores criados por usuários (mesmo que tenham um canal chamado "geral").
+const SEED = {
+  geral: [
+    {user:'Confirm Bot', code:'__bot__', color:'#7c8bff', avatar:'✅', text:'Bem-vindo ao Confirm! Esse é o canal #geral. Manda um "oi" pra confirmar sua chegada 👋', ts:tsAgo(50)},
+    {user:'Marina', code:'__seed_marina__', color:'#f2a93b', avatar:'🌵', text:'gente esse app ficou bonito d+', ts:tsAgo(31)},
+    {user:'Diego', code:'__seed_diego__', color:'#3ddc84', avatar:'🎧', text:'ainda bem que dá pra editar o perfil depois', ts:tsAgo(12)},
+  ],
+  ideias: [{user:'Confirm Bot', code:'__bot__', color:'#7c8bff', avatar:'✅', text:'Sugestões de features ficam por aqui.', ts:tsAgo(200)}],
+  ajuda: [], memes: [], musica: []
+};
+
+/* ---------------- STATE ---------------- */
+let me = null; // {code, username, status, avatar, color, servers:[serverId,...]}
+let myServers = {};       // serverId -> {id, name, ownerCode, channels}
+let activeServerId = null;
+let activeChannel = null;
+let messagesCache = {};
+let unsubscribeMessages = null;
+
+/* ---------------- DIRECT MESSAGES (estado) ---------------- */
+let dmViewActive = false;
+let activeDmCode = null;
+let unsubscribeDm = null;
+let dmMessagesCache = {}; // pairId -> [msgs]
+
+/* ---------------- STORAGE HELPERS (Firestore) ---------------- */
+// "shared" data = coisas que todo mundo vê (perfis). Fica na coleção shared_kv,
+// um documento por chave, pra manter a mesma "forma" (getShared/setShared) do
+// código original.
+async function getShared(key){
+  try{
+    const snap = await db.collection('shared_kv').doc(key).get();
+    return snap.exists ? snap.data().value : null;
+  }catch(e){ console.error('getShared', e); return null; }
+}
+async function setShared(key, value){
+  try{ await db.collection('shared_kv').doc(key).set({ value }); return true; }
+  catch(e){ console.error('setShared', e); return false; }
+}
+async function deleteSharedKV(key){
+  try{ await db.collection('shared_kv').doc(key).delete(); }catch(e){ console.error('deleteSharedKV', e); }
+}
+
+// "personal" data = só deste aparelho (qual é o "meu código" salvo). Isso nunca
+// precisou de banco de dados — localStorage é o lugar certo e funciona em
+// qualquer host (Netlify, Vercel, etc).
+async function getPersonal(key){
+  try{ const v = localStorage.getItem('confirm:'+key); return v ? JSON.parse(v) : null; }
+  catch(e){ return null; }
+}
+async function setPersonal(key, value){
+  try{ localStorage.setItem('confirm:'+key, JSON.stringify(value)); return true; }
+  catch(e){ return false; }
+}
+async function deletePersonal(key){
+  try{ localStorage.removeItem('confirm:'+key); }catch(e){}
+}
+
+function normalizeCode(c){ return c.trim().toLowerCase().replace(/\s+/g,'-'); }
+
+/* ---------------- ADMIN (código reservado) ----------------
+   O código de entrada "adminpainel" é único e reservado: pra criar OU pra
+   entrar nessa conta, é sempre exigido um código extra de segurança. Sem o
+   código extra certo, ninguém cria nem acessa essa conta — mesmo sabendo a
+   senha normal. */
+const ADMIN_RESERVED_CODE = 'adminpainel';
+const ADMIN_EXTRA_SECRET = '4dminp41n3l';
+
+function checkAdminCodeField(which){
+  const raw = document.getElementById(which+'-code').value;
+  const isReserved = normalizeCode(raw) === ADMIN_RESERVED_CODE;
+  document.getElementById(which+'-admin-extra-wrap').style.display = isReserved ? 'block' : 'none';
+}
+
+/* ---------------- AUTH ---------------- */
+async function doCreate(){
+  const uname = document.getElementById('new-username').value.trim();
+  const codeRaw = document.getElementById('new-code').value.trim();
+  const err = document.getElementById('new-err');
+  err.textContent = '';
+  if(uname.length < 2){ err.textContent = 'Digite um nome com pelo menos 2 caracteres.'; return; }
+  if(codeRaw.length < 4){ err.textContent = 'O código precisa ter pelo menos 4 caracteres.'; return; }
+  const code = normalizeCode(codeRaw);
+
+  let isAdmin = false;
+  if(code === ADMIN_RESERVED_CODE){
+    const extra = document.getElementById('new-admin-extra').value.trim().toLowerCase();
+    if(extra !== ADMIN_EXTRA_SECRET){ err.textContent = 'Código extra de segurança incorreto.'; return; }
+    isAdmin = true;
+  }
+
+  const existing = await getShared('profile:'+code);
+  if(existing){ err.textContent = 'Esse código já está em uso. Escolha outro ou entre com ele na aba "Entrar".'; return; }
+
+  const idx = COLOR_OPTS.length ? Math.floor(Math.random()*COLOR_OPTS.length) : 0;
+  const profile = {
+    code, username: uname, status:'confirmado ✓',
+    avatar: AVATAR_OPTS[idx % AVATAR_OPTS.length], photo: null, color: COLOR_OPTS[idx],
+    banner: BANNER_OPTS[idx % BANNER_OPTS.length],
+    // publicTag é só um "número de identificação" pra mostrar tipo usuario#1234,
+    // igual Discord — NÃO é o código secreto de login, então é seguro mostrar
+    // pra qualquer pessoa no popup de perfil.
+    publicTag: String(1000 + Math.floor(Math.random()*9000)),
+    pronouns: '',
+    createdAt: Date.now(), servers: [], serverJoinedAt: {}, isAdmin
+  };
+  await setShared('profile:'+code, profile);
+  await setPersonal('mycode', code);
+  me = profile;
+  await enterApp();
+}
+
+// Contas criadas antes dessas novidades existirem não têm publicTag nem
+// serverJoinedAt salvos ainda. Preenche uma vez, silenciosamente, no login.
+async function backfillProfileFields(profile){
+  let changed = false;
+  if(!profile.publicTag){ profile.publicTag = String(1000 + Math.floor(Math.random()*9000)); changed = true; }
+  if(!profile.serverJoinedAt){ profile.serverJoinedAt = {}; changed = true; }
+  if(profile.pronouns === undefined){ profile.pronouns = ''; changed = true; }
+  if(changed){
+    try{ await setShared('profile:'+profile.code, profile); }catch(e){ console.error('backfillProfileFields', e); }
+  }
+}
+
+async function doLogin(){
+  const codeRaw = document.getElementById('login-code').value.trim();
+  const err = document.getElementById('login-err');
+  err.textContent = '';
+  if(!codeRaw){ err.textContent = 'Digite seu código.'; return; }
+  const code = normalizeCode(codeRaw);
+
+  if(code === ADMIN_RESERVED_CODE){
+    const extra = document.getElementById('login-admin-extra').value.trim().toLowerCase();
+    if(extra !== ADMIN_EXTRA_SECRET){ err.textContent = 'Código extra de segurança incorreto.'; return; }
+  }
+
+  const profile = await getShared('profile:'+code);
+  if(!profile){ err.textContent = 'Código não encontrado. Confira e tente de novo.'; return; }
+
+  // Se essa conta foi criada antes do sistema de admin existir, ela pode não
+  // ter o campo isAdmin ainda. Como a pessoa já provou saber o código extra
+  // de segurança, corrigimos isso automaticamente aqui.
+  if(code === ADMIN_RESERVED_CODE && !profile.isAdmin){
+    profile.isAdmin = true;
+    await setShared('profile:'+code, profile);
+  }
+  await backfillProfileFields(profile);
+
+  await setPersonal('mycode', code);
+  me = profile;
+  await enterApp();
+}
+
+function switchTab(tab){
+  document.getElementById('tab-new').classList.toggle('active', tab==='new');
+  document.getElementById('tab-login').classList.toggle('active', tab==='login');
+  document.getElementById('tab-content-new').style.display = tab==='new' ? 'block':'none';
+  document.getElementById('tab-content-login').style.display = tab==='login' ? 'block':'none';
+}
+
+async function ensureDefaultServer(){
+  const ref = db.collection('servers').doc(DEFAULT_SERVER_ID);
+  const snap = await ref.get();
+  if(!snap.exists){
+    try{
+      await ref.set({ name: 'Confirm HQ', ownerCode: '__system__', createdAt: Date.now(), channels: DEFAULT_CHANNELS });
+    }catch(e){ console.error('ensureDefaultServer', e); }
+  }
+}
+
+async function enterApp(){
+  document.getElementById('login-overlay').classList.add('hidden');
+  if(!me.servers) me.servers = [];
+  renderMe();
+
+  await ensureDefaultServer();
+  if(!me.servers.includes(DEFAULT_SERVER_ID)){
+    let bannedFromDefault = false;
+    try{
+      const defSnap = await db.collection('servers').doc(DEFAULT_SERVER_ID).get();
+      bannedFromDefault = ((defSnap.data()||{}).bannedCodes||[]).includes(me.code);
+    }catch(e){ console.error('check default ban', e); }
+    if(!bannedFromDefault){
+      me.servers.unshift(DEFAULT_SERVER_ID);
+      if(!me.serverJoinedAt) me.serverJoinedAt = {};
+      if(!me.serverJoinedAt[DEFAULT_SERVER_ID]) me.serverJoinedAt[DEFAULT_SERVER_ID] = Date.now();
+      await setShared('profile:'+me.code, me);
+    }
+  }
+
+  await Promise.all(me.servers.map(async (id)=>{
+    if(myServers[id]) return;
+    try{
+      const snap = await db.collection('servers').doc(id).get();
+      if(snap.exists) myServers[id] = { id, ...snap.data() };
+    }catch(e){ console.error('load server', id, e); }
+  }));
+
+  renderServerRail();
+  const startServer = me.servers.find(id=>myServers[id]) || DEFAULT_SERVER_ID;
+  await switchServer(startServer);
+}
+
+/* ---------------- SERVIDORES ---------------- */
+function randId(len){
+  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  let s=''; for(let i=0;i<len;i++) s += chars[Math.floor(Math.random()*chars.length)];
+  return s;
+}
+
+function renderServerRail(){
+  const rail = document.getElementById('rail');
+  rail.innerHTML = '';
+
+  const dmBtn = document.createElement('button');
+  dmBtn.className = 'dm-rail-btn' + (dmViewActive ? ' active' : '');
+  dmBtn.title = 'Mensagens diretas';
+  dmBtn.innerHTML = `<span class="rail-pip"></span><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><circle cx="24" cy="24" r="18" fill="none" stroke="#4a3ff5" stroke-width="1" opacity=".55"/><polyline points="13,25 20,32 35,15" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  dmBtn.onclick = openDmView;
+  rail.appendChild(dmBtn);
+  const dmDivider = document.createElement('div');
+  dmDivider.className = 'rail-divider-top';
+  rail.appendChild(dmDivider);
+
+  (me.servers||[]).forEach(id=>{
+    const s = myServers[id];
+    if(!s) return;
+    const btn = document.createElement('button');
+    btn.className = 'server-icon' + (id===activeServerId ? ' active':'');
+    btn.title = s.name;
+    btn.innerHTML = `<span class="rail-pip"></span>${escapeHtml((s.name||'?').trim().charAt(0).toUpperCase() || '?')}`;
+    btn.onclick = ()=> switchServer(id);
+    rail.appendChild(btn);
+  });
+  const divider = document.createElement('div');
+  divider.className = 'rail-divider';
+  rail.appendChild(divider);
+  const addBtn = document.createElement('button');
+  addBtn.className = 'server-icon';
+  addBtn.title = 'Criar ou entrar em servidor';
+  addBtn.style.color = 'var(--online)';
+  addBtn.textContent = '+';
+  addBtn.onclick = openServerOverlay;
+  rail.appendChild(addBtn);
+}
+
+async function switchServer(serverId){
+  if(!serverId) return;
+  closeDmView();
+  activeServerId = serverId;
+  let s = myServers[serverId];
+  if(!s){
+    const snap = await db.collection('servers').doc(serverId).get();
+    if(!snap.exists) return;
+    s = { id: serverId, ...snap.data() };
+    myServers[serverId] = s;
+  }
+  document.getElementById('server-name').textContent = s.name;
+  document.getElementById('manage-roles-btn').style.display = (me && me.isAdmin) ? '' : 'none';
+  renderServerRail();
+  renderChannels();
+  const first = (s.channels[0] && s.channels[0].items[0]) || null;
+  document.getElementById('sidebar').classList.remove('open');
+  await switchChannel(first ? first.id : null);
+}
+
+async function joinServerLocally(serverId, serverData){
+  myServers[serverId] = { id: serverId, ...serverData };
+  me.servers = me.servers || [];
+  if(!me.servers.includes(serverId)){
+    me.servers.push(serverId);
+    if(!me.serverJoinedAt) me.serverJoinedAt = {};
+    me.serverJoinedAt[serverId] = Date.now();
+    await setShared('profile:'+me.code, me);
+  }
+  renderServerRail();
+  await switchServer(serverId);
+}
+
+function openServerOverlay(){
+  document.getElementById('server-name-input').value = '';
+  document.getElementById('invite-join-input').value = '';
+  document.getElementById('server-create-err').textContent = '';
+  document.getElementById('invite-join-err').textContent = '';
+  switchServerTab('create');
+  document.getElementById('server-overlay').classList.remove('hidden');
+}
+function closeServerOverlay(){ document.getElementById('server-overlay').classList.add('hidden'); }
+function switchServerTab(tab){
+  document.getElementById('stab-create').classList.toggle('active', tab==='create');
+  document.getElementById('stab-join').classList.toggle('active', tab==='join');
+  document.getElementById('stab-content-create').style.display = tab==='create' ? 'block':'none';
+  document.getElementById('stab-content-join').style.display = tab==='join' ? 'block':'none';
+}
+
+async function createServer(){
+  const nameInput = document.getElementById('server-name-input');
+  const err = document.getElementById('server-create-err');
+  const name = nameInput.value.trim();
+  err.textContent = '';
+  if(name.length < 2){ err.textContent = 'Dê um nome com pelo menos 2 caracteres.'; return; }
+
+  const serverId = randId(10);
+  const serverData = {
+    name, ownerCode: me.code, createdAt: Date.now(),
+    channels: [{cat:'canais de texto', items:[{id:'geral', topic:'canal geral'}]}]
+  };
+  try{
+    await db.collection('servers').doc(serverId).set(serverData);
+    await joinServerLocally(serverId, serverData);
+    closeServerOverlay();
+  }catch(e){ console.error('createServer', e); err.textContent = 'Não consegui criar o servidor. Tente de novo.'; }
+}
+
+async function joinWithInvite(){
+  const input = document.getElementById('invite-join-input');
+  const err = document.getElementById('invite-join-err');
+  err.textContent = '';
+  const code = input.value.trim().toLowerCase();
+  if(!code){ err.textContent = 'Cole um código de convite.'; return; }
+
+  try{
+    const snap = await db.collection('invites').doc(code).get();
+    if(!snap.exists){ err.textContent = 'Convite não encontrado.'; return; }
+    const { serverId } = snap.data();
+    const serverSnap = await db.collection('servers').doc(serverId).get();
+    if(!serverSnap.exists){ err.textContent = 'Esse servidor não existe mais.'; return; }
+    const serverData0 = serverSnap.data();
+    if((serverData0.bannedCodes||[]).includes(me.code)){ err.textContent = 'Você foi banido(a) deste servidor.'; return; }
+
+    if((me.servers||[]).includes(serverId)){
+      myServers[serverId] = { id: serverId, ...serverSnap.data() };
+      await switchServer(serverId);
+      closeServerOverlay();
+      return;
+    }
+    await joinServerLocally(serverId, serverSnap.data());
+    closeServerOverlay();
+  }catch(e){ console.error('joinWithInvite', e); err.textContent = 'Não consegui entrar. Tente de novo.'; }
+}
+
+async function generateInvite(){
+  if(!activeServerId) return;
+  const code = randId(8);
+  try{
+    await db.collection('invites').doc(code).set({ serverId: activeServerId, createdBy: me.code, createdAt: Date.now() });
+    document.getElementById('invite-code-display').value = code;
+    document.getElementById('invite-copy-ok').textContent = '';
+    document.getElementById('invite-overlay').classList.remove('hidden');
+  }catch(e){ console.error('generateInvite', e); }
+}
+async function copyInviteCode(){
+  const code = document.getElementById('invite-code-display').value;
+  const ok = document.getElementById('invite-copy-ok');
+  try{ await navigator.clipboard.writeText(code); ok.textContent = 'Copiado!'; setTimeout(()=> ok.textContent='', 2000); }
+  catch(e){ ok.textContent = 'Selecione o código e copie manualmente.'; }
+}
+
+/* ---------------- CARGOS DO SERVIDOR (admin) ---------------- */
+async function openRolesOverlay(){
+  if(!activeServerId || !me || !me.isAdmin) return;
+  try{
+    const snap = await db.collection('servers').doc(activeServerId).get();
+    const data = snap.data() || {};
+    if(myServers[activeServerId]) myServers[activeServerId].roles = data.roles || [];
+  }catch(e){ console.error('openRolesOverlay', e); }
+
+  document.getElementById('new-role-name').value = '';
+  document.getElementById('role-err').textContent = '';
+  const cp = document.getElementById('new-role-color-picker');
+  cp.innerHTML = '';
+  COLOR_OPTS.forEach((c, i)=>{
+    const b = document.createElement('button');
+    b.className = 'color-opt' + (i===0 ? ' selected' : '');
+    b.style.background = c;
+    b.type = 'button';
+    b.onclick = ()=>{ cp.querySelectorAll('.color-opt').forEach(x=>x.classList.remove('selected')); b.classList.add('selected'); };
+    cp.appendChild(b);
+  });
+
+  renderRolesManageList();
+  document.getElementById('roles-overlay').classList.remove('hidden');
+}
+function closeRolesOverlay(){ document.getElementById('roles-overlay').classList.add('hidden'); }
+
+function renderRolesManageList(){
+  const list = document.getElementById('roles-list');
+  const s = myServers[activeServerId];
+  const roles = (s && s.roles) || [];
+  if(!roles.length){ list.innerHTML = '<div class="members-empty" style="padding:8px 0;">Nenhum cargo criado ainda.</div>'; return; }
+  list.innerHTML = roles.map(r => `
+    <div class="role-manage-row">
+      <span class="role-dot" style="background:${r.color}"></span>
+      <span class="role-manage-name">${escapeHtml(r.name)}</span>
+      <button class="role-manage-del" title="Excluir cargo" onclick="deleteRole('${r.id}')">🗑</button>
+    </div>`).join('');
+}
+
+async function createRole(){
+  if(!activeServerId || !me || !me.isAdmin) return;
+  const nameInput = document.getElementById('new-role-name');
+  const err = document.getElementById('role-err');
+  const name = nameInput.value.trim();
+  err.textContent = '';
+  if(name.length < 1){ err.textContent = 'Dê um nome pro cargo.'; return; }
+
+  const selColor = document.querySelector('#new-role-color-picker .color-opt.selected');
+  const color = selColor ? selColor.style.background : COLOR_OPTS[0];
+  const role = { id: randId(6), name, color };
+
+  try{
+    await db.collection('servers').doc(activeServerId).update({
+      roles: firebase.firestore.FieldValue.arrayUnion(role)
+    });
+    const s = myServers[activeServerId];
+    if(s){ s.roles = s.roles || []; s.roles.push(role); }
+    nameInput.value = '';
+    renderRolesManageList();
+  }catch(e){ console.error('createRole', e); err.textContent = 'Não consegui criar o cargo.'; }
+}
+
+async function deleteRole(roleId){
+  if(!activeServerId || !me || !me.isAdmin) return;
+  if(!confirm('Excluir este cargo? Ele some do perfil de quem tinha ele.')) return;
+  try{
+    const snap = await db.collection('servers').doc(activeServerId).get();
+    const data = snap.data() || {};
+    const roles = (data.roles || []).filter(r => r.id !== roleId);
+    // remove o cargo também de quem estava com ele atribuído
+    const memberRoles = { ...(data.memberRoles || {}) };
+    Object.keys(memberRoles).forEach(code=>{
+      memberRoles[code] = (memberRoles[code] || []).filter(id => id !== roleId);
+    });
+    await db.collection('servers').doc(activeServerId).update({ roles, memberRoles });
+    const s = myServers[activeServerId];
+    if(s){ s.roles = roles; s.memberRoles = memberRoles; }
+    renderRolesManageList();
+  }catch(e){ console.error('deleteRole', e); alert('Não consegui excluir o cargo.'); }
+}
+
+// Liga/desliga um cargo pra alguém — chamado direto do popup de perfil
+async function toggleMemberRole(targetCode, roleId, checked){
+  if(!activeServerId || !me || !me.isAdmin) return;
+  try{
+    const fieldPath = `memberRoles.${targetCode}`;
+    await db.collection('servers').doc(activeServerId).update({
+      [fieldPath]: checked
+        ? firebase.firestore.FieldValue.arrayUnion(roleId)
+        : firebase.firestore.FieldValue.arrayRemove(roleId)
+    });
+    const s = myServers[activeServerId];
+    if(s){
+      s.memberRoles = s.memberRoles || {};
+      s.memberRoles[targetCode] = s.memberRoles[targetCode] || [];
+      if(checked){
+        if(!s.memberRoles[targetCode].includes(roleId)) s.memberRoles[targetCode].push(roleId);
+      } else {
+        s.memberRoles[targetCode] = s.memberRoles[targetCode].filter(id => id !== roleId);
+      }
+    }
+  }catch(e){ console.error('toggleMemberRole', e); alert('Não consegui atualizar o cargo dessa pessoa.'); }
+}
+
+
+/* ---------------- POPUP DE PERFIL ---------------- */
+function formatMemberSinceDate(ms){
+  if(!ms) return '';
+  return new Date(ms).toLocaleDateString('pt-BR', { day:'2-digit', month:'short', year:'numeric' }).replace('.', '');
+}
+
+async function openProfilePopup(entityPartial, isSelf){
+  if(!entityPartial) return;
+  // entityPartial pode vir de uma mensagem no chat (que só carrega alguns
+  // campos básicos, tipo nome/cor/avatar) — busca o perfil completo de
+  // verdade pra ter tag, pronomes, data de entrada e cargos atualizados.
+  let entity = entityPartial;
+  if(isSelf){
+    entity = me;
+  } else if(entityPartial.code){
+    try{
+      const full = await getShared('profile:'+entityPartial.code);
+      if(full) entity = full;
+    }catch(e){ console.error('openProfilePopup (buscar perfil completo)', e); }
+  }
+
+  document.getElementById('profile-popup-name').innerHTML = escapeHtml(entity.username || entity.user || '—') + (entity.isAdmin ? ' <span class="admin-badge">ADMIN</span>' : '');
+  document.getElementById('profile-popup-tag').textContent = entity.code ? `${entity.username || entity.user || '—'}#${entity.publicTag || '0000'}` : '';
+  document.getElementById('profile-popup-pronouns').textContent = entity.pronouns || '';
+  document.getElementById('profile-popup-status').textContent = isSelf ? (entity.status || '') : '';
+  document.getElementById('profile-popup-code').textContent = isSelf ? ('código: ' + entity.code) : '';
+  document.getElementById('profile-banner').style.background = entity.banner || BANNER_OPTS[0];
+
+  const av = document.getElementById('profile-popup-avatar');
+  av.style.background = entity.photo ? '#000' : `linear-gradient(135deg, ${entity.color||'#888'}, ${entity.color||'#888'}aa)`;
+  av.innerHTML = avatarInnerHtml(entity);
+
+  // ---- Membro desde: conta (geral) + este servidor (se a gente souber a data) ----
+  const sinceWrap = document.getElementById('profile-popup-since-wrap');
+  const sinceBox = document.getElementById('profile-popup-since');
+  const items = [];
+  if(entity.createdAt) items.push({ icon:'👤', label: formatMemberSinceDate(entity.createdAt) });
+  const serverJoinMs = entity.serverJoinedAt && activeServerId ? entity.serverJoinedAt[activeServerId] : null;
+  if(serverJoinMs){
+    const s = myServers[activeServerId];
+    items.push({ icon:'🌐', label: formatMemberSinceDate(serverJoinMs), title: s ? s.name : '' });
+  }
+  if(items.length){
+    sinceBox.innerHTML = items.map(it=>`<div class="profile-since-item" title="${escapeHtml(it.title||'')}"><span class="since-icon">${it.icon}</span><span>${escapeHtml(it.label)}</span></div>`).join('');
+    sinceWrap.style.display = '';
+  } else {
+    sinceWrap.style.display = 'none';
+  }
+
+  // ---- Cargos: badges de leitura, e um editor pro admin (se não for o próprio perfil) ----
+  const rolesWrap = document.getElementById('profile-popup-roles-wrap');
+  const rolesBox = document.getElementById('profile-popup-roles');
+  const editorBox = document.getElementById('profile-popup-roles-editor');
+  editorBox.innerHTML = '';
+  editorBox.style.display = 'none';
+
+  const server = activeServerId ? myServers[activeServerId] : null;
+  const serverRoles = (server && server.roles) || [];
+  const assignedIds = (server && server.memberRoles && entity.code && server.memberRoles[entity.code]) || [];
+  const assignedRoles = serverRoles.filter(r => assignedIds.includes(r.id));
+
+  if(assignedRoles.length){
+    rolesBox.innerHTML = assignedRoles.map(r=>`<span class="role-pill"><span class="role-dot" style="background:${r.color}"></span>${escapeHtml(r.name)}</span>`).join('');
+    rolesWrap.style.display = '';
+  } else {
+    rolesWrap.style.display = 'none';
+  }
+
+  if(!isSelf && me && me.isAdmin && activeServerId && serverRoles.length && entity.code){
+    rolesWrap.style.display = ''; // mostra a seção mesmo sem cargo nenhum ainda, pro admin poder atribuir
+    if(!assignedRoles.length) rolesBox.innerHTML = '<span style="color:var(--text-faint);font-size:12.5px;">nenhum cargo ainda</span>';
+    editorBox.style.display = '';
+    editorBox.innerHTML = `<div class="profile-section-title" style="border-top:none;padding-top:0;margin-top:4px;">Gerenciar cargos</div>` +
+      serverRoles.map(r=>{
+        const checked = assignedIds.includes(r.id) ? 'checked' : '';
+        return `<label><input type="checkbox" ${checked} onchange="toggleMemberRole('${entity.code}','${r.id}', this.checked)"><span class="role-dot" style="background:${r.color}"></span>${escapeHtml(r.name)}</label>`;
+      }).join('');
+  }
+
+  const actions = document.getElementById('profile-popup-actions');
+  actions.innerHTML = '';
+  if(isSelf){
+    const editBtn = document.createElement('button');
+    editBtn.className = 'btn-primary';
+    editBtn.textContent = 'Editar perfil';
+    editBtn.onclick = ()=>{ closeProfilePopup(); openSettings(); };
+    actions.appendChild(editBtn);
+  } else {
+    const msgBtn = document.createElement('button');
+    msgBtn.className = 'btn-primary';
+    msgBtn.textContent = '💬 Mensagem';
+    msgBtn.onclick = ()=> startDmFromProfile(entity);
+    actions.appendChild(msgBtn);
+
+    const copyBtn = document.createElement('button');
+    copyBtn.className = 'btn-secondary';
+    copyBtn.textContent = 'Copiar nome';
+    copyBtn.onclick = ()=> navigator.clipboard.writeText(entity.username || entity.user || '').catch(()=>{});
+    actions.appendChild(copyBtn);
+  }
+  document.getElementById('profile-overlay').classList.remove('hidden');
+}
+function closeProfilePopup(){ document.getElementById('profile-overlay').classList.add('hidden'); }
+
+/* ---------------- ME / UI ---------------- */
+function renderMe(){
+  document.getElementById('my-uname').innerHTML = escapeHtml(me.username) + (me.isAdmin ? ' <span class="admin-badge">ADMIN</span>' : '');
+  document.getElementById('my-status').textContent = me.status || 'online';
+  const av = document.getElementById('my-avatar');
+  av.style.background = me.photo ? '#000' : `linear-gradient(135deg, ${me.color}, ${me.color}aa)`;
+  av.innerHTML = `${avatarInnerHtml(me)}<span class="status-dot"></span>`;
+}
+
+function renderChannels(){
+  const list = document.getElementById('channel-list');
+  list.innerHTML = '';
+  const s = myServers[activeServerId];
+  if(!s) return;
+  s.channels.forEach((group, catIndex)=>{
+    const label = document.createElement('div');
+    label.className = 'cat-label';
+    label.innerHTML = `<span>${escapeHtml(group.cat)}</span>`;
+    const addBtn = document.createElement('button');
+    addBtn.className = 'cat-add-btn';
+    addBtn.title = 'Criar canal';
+    addBtn.textContent = '+';
+    addBtn.onclick = ()=> addChannelToCategory(catIndex);
+    label.appendChild(addBtn);
+    list.appendChild(label);
+    group.items.forEach(ch=>{
+      const row = document.createElement('button');
+      row.className = 'channel-row' + (ch.id===activeChannel ? ' active':'');
+      row.innerHTML = `<span class="hash">#</span><span>${escapeHtml(ch.id)}</span>`;
+      row.onclick = ()=> switchChannel(ch.id);
+      list.appendChild(row);
+    });
+  });
+}
+
+async function addChannelToCategory(catIndex){
+  const s = myServers[activeServerId];
+  if(!s) return;
+  let name = prompt('Nome do novo canal (sem # e sem espaços):');
+  if(!name) return;
+  name = name.trim().toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9\-]/g,'');
+  if(!name){ alert('Nome inválido — use letras, números ou hífen.'); return; }
+  const exists = s.channels.flatMap(g=>g.items).some(c=>c.id===name);
+  if(exists){ alert('Já existe um canal com esse nome.'); return; }
+
+  s.channels[catIndex].items.push({ id: name, topic: '' });
+  try{
+    await db.collection('servers').doc(activeServerId).update({ channels: s.channels });
+    myServers[activeServerId] = s;
+    renderChannels();
+    switchChannel(name);
+  }catch(e){ console.error('addChannelToCategory', e); alert('Não consegui criar o canal. Tente de novo.'); }
+}
+
+async function switchChannel(id){
+  if(!id) return;
+  activeChannel = id;
+  const s = myServers[activeServerId];
+  const ch = s ? s.channels.flatMap(g=>g.items).find(c=>c.id===id) : null;
+  document.getElementById('header-cname').textContent = id;
+  document.getElementById('header-topic').textContent = ch ? ch.topic : '';
+  document.getElementById('msg-input').placeholder = (me && me.isAdmin) ? `Mensagem em #${id} · admin: /clear, /kick, /ban, /mute` : `Mensagem em #${id}`;
+  renderChannels();
+  document.getElementById('sidebar').classList.remove('open');
+  await loadAndRenderMessages(activeServerId, id);
+  document.getElementById('msg-input').focus();
+}
+
+/* ---------------- MESSAGES (tempo real via Firestore) ---------------- */
+// Cada canal fica em servers/{serverId}/channels/{channelId}/messages —
+// isolado por servidor, e sem precisar de índice composto (orderBy sozinho).
+function messagesRefFor(serverId, channelId){
+  return db.collection('servers').doc(serverId).collection('channels').doc(channelId).collection('messages');
+}
+
+// Semeia as mensagens de exemplo só uma vez, mesmo se vários usuários abrirem
+// o canal vazio ao mesmo tempo. Uma transação cria um "cadeado" — só quem
+// ganha a transação (o primeiro) escreve as mensagens; os outros desistem.
+// Isso corrige o bug de duplicar/baguncar mensagens quando um usuário novo entra.
+async function seedChannelOnce(serverId, channelId){
+  if(serverId !== DEFAULT_SERVER_ID || !SEED[channelId] || !SEED[channelId].length) return;
+  const lockRef = db.collection('servers').doc(serverId).collection('_seedLocks').doc(channelId);
+  try{
+    await db.runTransaction(async (tx)=>{
+      const lockSnap = await tx.get(lockRef);
+      if(lockSnap.exists) throw new Error('já semeado');
+      tx.set(lockRef, { seededAt: Date.now() });
+    });
+  }catch(e){
+    return; // outro cliente já pegou o cadeado
+  }
+  for(const m of SEED[channelId]){
+    try{ await messagesRefFor(serverId, channelId).add(m); }catch(err){ console.error('seed', err); }
+  }
+}
+
+async function loadAndRenderMessages(serverId, channelId){
+  setSyncing(true);
+  if(unsubscribeMessages){ unsubscribeMessages(); unsubscribeMessages = null; }
+
+  return new Promise((resolve)=>{
+    let checkedSeed = false;
+    const q = messagesRefFor(serverId, channelId).orderBy('ts','asc').limit(300);
+    unsubscribeMessages = q.onSnapshot((snap)=>{
+      // serverTimestamps:'estimate' evita que uma mensagem seja exibida com
+      // ts nulo por uma fração de segundo enquanto o servidor confirma o horário.
+      let arr = snap.docs.map(d=>({ ...d.data({serverTimestamps:'estimate'}), id: d.id }));
+      arr.sort((a,b)=>tsMillis(a.ts)-tsMillis(b.ts)); // ordena pelo horário do SERVIDOR, não do aparelho de cada um
+
+      if(arr.length === 0 && !checkedSeed){
+        checkedSeed = true;
+        seedChannelOnce(serverId, channelId);
+      }
+
+      messagesCache[channelId] = arr;
+      setSyncing(false);
+      if(serverId === activeServerId && channelId === activeChannel) renderMessages();
+      resolve();
+    }, (err)=>{
+      console.error('onSnapshot messages', err);
+      setSyncing(false);
+      resolve();
+    });
+  });
+}
+
+// Converte um campo ts (pode ser: número antigo, Firestore Timestamp, ou
+// null enquanto uma escrita própria ainda não foi confirmada pelo servidor)
+// para milissegundos, sempre baseado no relógio do SERVIDOR quando disponível.
+function tsMillis(ts){
+  if(ts == null) return Date.now();
+  if(typeof ts === 'number') return ts;
+  if(typeof ts.toMillis === 'function') return ts.toMillis();
+  return Date.now();
+}
+function fmtTime(ts){ return new Date(tsMillis(ts)).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
+function fmtFullDateTime(ts){ return new Date(tsMillis(ts)).toLocaleString('pt-BR'); }
+function fmtDateLabel(ts){
+  const d = new Date(tsMillis(ts)), today = new Date();
+  if(d.toDateString()===today.toDateString()) return 'hoje';
+  return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'long'});
+}
+function escapeHtml(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+function renderAttachmentHtml(att){
+  const url = escapeHtml(att.url || '');
+  const name = escapeHtml(att.name || 'arquivo');
+  const type = att.type || '';
+  const meta = escapeHtml(formatBytes(att.size));
+  if(type.startsWith('image/')){
+    return `<div class="msg-attachment"><img class="att-img" src="${url}" alt="${name}" onclick="window.open('${url}','_blank')"></div>`;
+  }
+  if(type.startsWith('video/')){
+    return `<div class="msg-attachment"><video class="att-video" controls preload="metadata"><source src="${url}" type="${escapeHtml(type)}"></video></div>`;
+  }
+  return `<div class="msg-attachment">
+    <a class="att-file-card" href="${url}" target="_blank" rel="noopener noreferrer" download="${name}">
+      <div class="att-file-icon">${iconForType(type)}</div>
+      <div class="att-file-info">
+        <div class="att-file-name">${name}</div>
+        <div class="att-file-meta">${meta} · baixar</div>
+      </div>
+    </a>
+  </div>`;
+}
+
+function avatarInnerHtml(entity){
+  if(entity && entity.photo){
+    return `<img src="${entity.photo}" alt="">`;
+  }
+  return escapeHtml(entity && entity.avatar ? entity.avatar : '💬');
+}
+
+function renderMessages(){
+  const box = document.getElementById('messages');
+  const msgs = messagesCache[activeChannel] || [];
+  const wasAtBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 60;
+  box.innerHTML = '';
+
+  if(msgs.length===0){
+    const hint = document.createElement('div');
+    hint.id = 'empty-hint';
+    hint.innerHTML = `<div class="big">#${activeChannel} está quietinho</div>Seja o primeiro a confirmar presença.`;
+    box.appendChild(hint);
+    return;
+  }
+
+  let lastUser = null, lastDateLabel = null;
+  msgs.forEach(m=>{
+    // Cada horário exibido usa o fuso horário do próprio aparelho de quem está
+    // vendo — o dado salvo é um carimbo de tempo absoluto (ts), então a ordem
+    // das mensagens é a mesma pra todo mundo, só a hora mostrada muda.
+    const dateLabel = fmtDateLabel(m.ts);
+    if(dateLabel !== lastDateLabel){
+      const div = document.createElement('div');
+      div.className = 'date-divider';
+      div.textContent = dateLabel;
+      box.appendChild(div);
+      lastDateLabel = dateLabel;
+      lastUser = null;
+    }
+    const grouped = lastUser === m.code;
+    const row = document.createElement('div');
+    row.className = 'msg-row' + (grouped ? ' grouped':'');
+    row.innerHTML = `
+      <div class="gutter">
+        <div class="avatar" style="background:${m.photo ? '#000' : `linear-gradient(135deg,${m.color},${m.color}cc)`}">${avatarInnerHtml(m)}</div>
+        <div class="mini-time" title="${escapeHtml(fmtFullDateTime(m.ts))}">${fmtTime(m.ts)}</div>
+      </div>
+      <div class="msg-body">
+        <div class="head">
+          <span class="who" style="color:${m.color}">${escapeHtml(m.user)}</span>
+          ${m.isAdmin ? '<span class="admin-badge">ADMIN</span>' : ''}
+          <span class="ts" title="${escapeHtml(fmtFullDateTime(m.ts))}">${fmtTime(m.ts)}</span>
+          ${(Date.now() - tsMillis(m.ts) < 4000) ? '<span class="stamp">✓ confirmado</span>' : ''}
+        </div>
+        ${m.replyTo ? `<div class="reply-ref"><span>↩</span><span class="reply-user">${escapeHtml(m.replyTo.user)}</span><span class="reply-snippet">${escapeHtml(m.replyTo.text || '')}</span></div>` : ''}
+        ${m.forwardedFrom ? `<div class="reply-ref"><span>➜ encaminhada de</span><span class="reply-user">${escapeHtml(m.forwardedFrom.user)}</span></div>` : ''}
+        ${m.text ? `<div class="msg-text">${renderMessageText(m.text)}</div>` : ''}
+        ${m.attachment ? renderAttachmentHtml(m.attachment) : ''}
+        ${renderReactionsHtml(m)}
+      </div>`;
+    box.appendChild(row);
+
+    const isSelf = m.code === (me && me.code);
+    const openThisProfile = ()=> openProfilePopup(m, isSelf);
+    const avatarEl = row.querySelector('.gutter .avatar');
+    const whoEl = row.querySelector('.head .who');
+    if(avatarEl) avatarEl.onclick = openThisProfile;
+    if(whoEl) whoEl.onclick = openThisProfile;
+    if(m.id) attachMessageToolbar(row, m);
+
+    lastUser = m.code;
+  });
+
+  if(wasAtBottom) box.scrollTop = box.scrollHeight;
+}
+
+/* ---------------- BARRA DE AÇÕES (reagir / responder / encaminhar / apagar) ---------------- */
+function renderReactionsHtml(m){
+  if(!m.reactions) return '';
+  const entries = Object.entries(m.reactions).filter(([,codes])=>codes && codes.length);
+  if(!entries.length) return '';
+  return `<div class="msg-reactions">${entries.map(([emoji,codes])=>{
+    const mine = me && codes.includes(me.code);
+    return `<button class="reaction-pill ${mine?'mine':''}" onclick="toggleReactionById('${escapeHtml(m.id)}','${emoji}')" title="${codes.length} reação(ões)">${emoji} ${codes.length}</button>`;
+  }).join('')}</div>`;
+}
+
+function closeAllMoreMenus(){ document.querySelectorAll('.msg-more-menu.show').forEach(el=>el.classList.remove('show')); }
+document.addEventListener('click', closeAllMoreMenus);
+
+function attachMessageToolbar(row, m){
+  const isOwner = me && m.code === me.code;
+  const canDelete = isOwner || (me && me.isAdmin);
+
+  const toolbar = document.createElement('div');
+  toolbar.className = 'msg-toolbar';
+  ['👍','👌','🎉','❤️'].forEach(em=>{
+    const b = document.createElement('button');
+    b.textContent = em;
+    b.title = 'Reagir com '+em;
+    b.onclick = (ev)=>{ ev.stopPropagation(); toggleReaction(m, em); };
+    toolbar.appendChild(b);
+  });
+  const moreBtn = document.createElement('button');
+  moreBtn.textContent = '⋯';
+  moreBtn.title = 'Mais opções';
+  toolbar.appendChild(moreBtn);
+  row.appendChild(toolbar);
+
+  const menu = document.createElement('div');
+  menu.className = 'msg-more-menu';
+  const items = [
+    { label:'↩ Responder', run:()=> startReply(m) },
+    { label:'➜ Encaminhar', run:()=> openForwardPicker(m) },
+  ];
+  if(m.text) items.push({ label:'⧉ Copiar texto', run:()=> navigator.clipboard.writeText(m.text).catch(()=>{}) });
+  items.push({ label:'Copiar ID da mensagem', run:()=> navigator.clipboard.writeText(m.id).catch(()=>{}) });
+  if(canDelete) items.push({ label:'🗑 Apagar mensagem', run:()=> deleteMessage(m), danger:true });
+  items.forEach(it=>{
+    const b = document.createElement('button');
+    b.textContent = it.label;
+    if(it.danger) b.className = 'danger';
+    b.onclick = (ev)=>{ ev.stopPropagation(); closeAllMoreMenus(); it.run(); };
+    menu.appendChild(b);
+  });
+  row.appendChild(menu);
+
+  moreBtn.onclick = (ev)=>{
+    ev.stopPropagation();
+    const wasOpen = menu.classList.contains('show');
+    closeAllMoreMenus();
+    if(!wasOpen) menu.classList.add('show');
+  };
+
+  // Sem mouse (celular) não existe hover: tocar na mensagem alterna a barra de ações.
+  row.addEventListener('click', (ev)=>{
+    if(ev.target.closest('.msg-toolbar, .msg-more-menu, img, a, .who, .avatar, .reaction-pill')) return;
+    document.querySelectorAll('.msg-row.toolbar-open').forEach(r=>{ if(r!==row) r.classList.remove('toolbar-open'); });
+    row.classList.toggle('toolbar-open');
+  });
+}
+
+async function toggleReaction(m, emoji){
+  if(!me || !m.id) return;
+  const already = !!(m.reactions && m.reactions[emoji] && m.reactions[emoji].includes(me.code));
+  try{
+    await messagesRefFor(activeServerId, activeChannel).doc(m.id).update({
+      ['reactions.'+emoji]: already ? firebase.firestore.FieldValue.arrayRemove(me.code) : firebase.firestore.FieldValue.arrayUnion(me.code)
+    });
+  }catch(e){ console.error('toggleReaction', e); }
+}
+function toggleReactionById(id, emoji){
+  const m = (messagesCache[activeChannel]||[]).find(x=>x.id===id);
+  if(m) toggleReaction(m, emoji);
+}
+
+let replyingTo = null;
+function startReply(m){
+  replyingTo = { id: m.id, user: m.user, code: m.code, text: m.text || (m.attachment ? '📎 anexo' : '') };
+  document.getElementById('reply-bar-text').textContent = 'Respondendo a ' + m.user + (m.text ? ': ' + m.text.slice(0,60) : '');
+  document.getElementById('reply-bar').classList.add('show');
+  document.getElementById('msg-input').focus();
+}
+function cancelReply(){
+  replyingTo = null;
+  document.getElementById('reply-bar').classList.remove('show');
+}
+
+let forwardingMessage = null;
+function openForwardPicker(m){
+  forwardingMessage = m;
+  const list = document.getElementById('forward-channel-list');
+  list.innerHTML = '';
+  (me.servers||[]).forEach(sid=>{
+    const s = myServers[sid];
+    if(!s) return;
+    s.channels.forEach(group=>{
+      group.items.forEach(ch=>{
+        const row = document.createElement('button');
+        row.className = 'channel-row';
+        row.style.display = 'flex';
+        row.innerHTML = `<span class="hash">#</span><span>${escapeHtml(ch.id)}</span><span style="margin-left:auto;color:var(--text-faint);font-size:11px;">${escapeHtml(s.name)}</span>`;
+        row.onclick = ()=> forwardMessageTo(sid, ch.id);
+        list.appendChild(row);
+      });
+    });
+  });
+  document.getElementById('forward-overlay').classList.remove('hidden');
+}
+async function forwardMessageTo(serverId, channelId){
+  const m = forwardingMessage;
+  if(!m) return;
+  const msg = {
+    user: me.username, code: me.code, color: me.color, avatar: me.avatar, photo: me.photo || null,
+    isAdmin: !!me.isAdmin, ts: firebase.firestore.FieldValue.serverTimestamp(),
+    text: m.text || '', forwardedFrom: { user: m.user }
+  };
+  if(m.attachment) msg.attachment = m.attachment;
+  try{
+    await messagesRefFor(serverId, channelId).add(msg);
+    document.getElementById('forward-overlay').classList.add('hidden');
+  }catch(e){ console.error('forwardMessageTo', e); alert('Não consegui encaminhar.'); }
+}
+
+async function deleteMessage(m){
+  if(!m.id) return;
+  if(!confirm('Apagar esta mensagem?')) return;
+  try{ await messagesRefFor(activeServerId, activeChannel).doc(m.id).delete(); }
+  catch(e){ console.error('deleteMessage', e); alert('Não consegui apagar a mensagem.'); }
+}
+
+function autoGrow(el){ el.style.height='auto'; el.style.height = Math.min(el.scrollHeight,160)+'px'; }
+function handleKey(e){
+  if(handleMentionKeydown(e)) return; // dropdown de menção aberto: ele já tratou a tecla
+  if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); sendMessage(); }
+}
+/* ---------------- SISTEMA DE @MENÇÃO ----------------
+   Sem isso, os comandos /ban, /kick e /mute dependiam de digitar o nome de
+   usuário perfeitinho, sem erro de acento, maiúscula ou espaço — qualquer
+   errinho e o comando falhava com "não achei ninguém com esse nome". Agora,
+   ao digitar "@" na caixa de mensagem, aparece uma lista de sugestão com
+   todo mundo cadastrado, e escolher ali garante que o nome vai certinho —
+   tanto pra comandos de admin quanto pra mencionar alguém numa mensagem
+   normal (que fica destacada em azul pra quem estiver lendo o chat). */
+let allProfilesCache = [];
+let allProfilesCacheAt = 0;
+async function getAllProfiles(forceRefresh){
+  const FRESH_MS = 20000; // reaproveita a lista por até 20s, pra não bater no banco a cada letra digitada
+  if(!forceRefresh && allProfilesCache.length && (Date.now() - allProfilesCacheAt) < FRESH_MS){
+    return allProfilesCache;
+  }
+  try{
+    const snap = await db.collection('shared_kv')
+      .where(firebase.firestore.FieldPath.documentId(), '>=', 'profile:')
+      .where(firebase.firestore.FieldPath.documentId(), '<', 'profile:\uf8ff')
+      .get();
+    const profiles = [];
+    snap.forEach(doc=>{
+      const p = doc.data() && doc.data().value;
+      if(p && p.username) profiles.push(p);
+    });
+    profiles.sort((a,b)=> (a.username||'').localeCompare(b.username||''));
+    allProfilesCache = profiles;
+    allProfilesCacheAt = Date.now();
+  }catch(e){ console.error('getAllProfiles', e); }
+  return allProfilesCache;
+}
+
+let mentionOpen = false;
+let mentionMatches = [];
+let mentionSelectedIndex = 0;
+let mentionRange = null; // {start,end}: posição do "@consulta" dentro do texto, pra saber o que substituir
+
+async function handleMentionInput(el){
+  const caret = el.selectionStart;
+  const before = el.value.slice(0, caret);
+  const match = before.match(/(^|\s)@([a-zA-Z0-9_\-]{0,32})$/);
+  if(!match){ closeMentionDropdown(); return; }
+
+  const query = match[2].toLowerCase();
+  const start = caret - match[2].length - 1; // posição do "@" em si
+  mentionRange = { start, end: caret };
+
+  await getAllProfiles();
+  mentionMatches = allProfilesCache
+    .filter(p => (!me || p.code !== me.code) && p.username && p.username.toLowerCase().startsWith(query))
+    .slice(0, 6);
+
+  if(!mentionMatches.length){ closeMentionDropdown(); return; }
+  mentionSelectedIndex = 0;
+  mentionOpen = true;
+  renderMentionDropdown();
+}
+
+function renderMentionDropdown(){
+  const dd = document.getElementById('mention-dropdown');
+  if(!dd) return;
+  if(!mentionOpen || !mentionMatches.length){ dd.style.display = 'none'; return; }
+  dd.innerHTML = mentionMatches.map((p, i)=>{
+    const bg = p.photo ? '#000' : `linear-gradient(135deg, ${p.color||'#888'}, ${p.color||'#888'}aa)`;
+    return `<div class="mention-item${i===mentionSelectedIndex?' active':''}" data-idx="${i}">
+      <div class="avatar" style="width:22px;height:22px;font-size:11px;background:${bg}">${avatarInnerHtml(p)}</div>
+      <span>${escapeHtml(p.username)}</span>
+      ${p.isAdmin ? '<span class="admin-badge">ADMIN</span>' : ''}
+    </div>`;
+  }).join('');
+  dd.style.display = 'block';
+  dd.querySelectorAll('.mention-item').forEach(item=>{
+    // onmousedown (não onclick) + preventDefault: assim o textarea nunca
+    // perde o foco antes do clique registrar, e a seleção não falha
+    item.onmousedown = (ev)=>{ ev.preventDefault(); selectMention(parseInt(item.dataset.idx, 10)); };
+  });
+}
+
+function closeMentionDropdown(){
+  mentionOpen = false;
+  mentionMatches = [];
+  mentionRange = null;
+  const dd = document.getElementById('mention-dropdown');
+  if(dd) dd.style.display = 'none';
+}
+
+function selectMention(idx){
+  const p = mentionMatches[idx];
+  const input = document.getElementById('msg-input');
+  if(!p || !mentionRange || !input) return;
+  const { start, end } = mentionRange;
+  const before = input.value.slice(0, start);
+  const after = input.value.slice(end);
+  const insertion = '@' + p.username + ' ';
+  input.value = before + insertion + after;
+  const newCaret = (before + insertion).length;
+  input.focus();
+  input.setSelectionRange(newCaret, newCaret);
+  autoGrow(input);
+  closeMentionDropdown();
+}
+
+// Retorna true se tratou a tecla (dropdown de menção aberto), pra handleKey
+// saber que NÃO deve mandar a mensagem nesse Enter.
+function handleMentionKeydown(e){
+  if(!mentionOpen) return false;
+  if(e.key === 'ArrowDown'){ e.preventDefault(); mentionSelectedIndex = (mentionSelectedIndex+1) % mentionMatches.length; renderMentionDropdown(); return true; }
+  if(e.key === 'ArrowUp'){ e.preventDefault(); mentionSelectedIndex = (mentionSelectedIndex-1+mentionMatches.length) % mentionMatches.length; renderMentionDropdown(); return true; }
+  if(e.key === 'Enter' || e.key === 'Tab'){ e.preventDefault(); selectMention(mentionSelectedIndex); return true; }
+  if(e.key === 'Escape'){ e.preventDefault(); closeMentionDropdown(); return true; }
+  return false;
+}
+
+// Destaca "@nome" dentro do texto já escapado (evita HTML injection: escapa
+// primeiro, e só depois embrulha o @menção num <span>, sobre texto seguro).
+function renderMessageText(text){
+  const escaped = escapeHtml(text || '');
+  return escaped.replace(/(^|\s)@([a-zA-Z0-9_\-]{1,32})/g, (full, pre, uname)=> `${pre}<span class="mention">@${uname}</span>`);
+}
+
+
+
+/* ---------------- "EM BREVE" toast (GIF / Figurinhas / abas não implementadas) ---------------- */
+let comingSoonTimer = null;
+function showComingSoon(label){
+  let toast = document.getElementById('coming-soon-toast');
+  if(!toast){
+    toast = document.createElement('div');
+    toast.id = 'coming-soon-toast';
+    toast.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--bg-panel);border:1px solid var(--border);color:var(--text-muted);font-family:IBM Plex Mono,monospace;font-size:12px;padding:9px 16px;border-radius:20px;box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:200;opacity:0;transition:opacity .15s ease;pointer-events:none;';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = label + ' — em breve';
+  toast.style.opacity = '1';
+  clearTimeout(comingSoonTimer);
+  comingSoonTimer = setTimeout(()=>{ toast.style.opacity = '0'; }, 1600);
+}
+
+/* ---------------- EMOJI PANEL (composer) ---------------- */
+const EMOJI_LIST = ['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😗','☺️','😚','😙','🥲','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🫡','🤔','🤨','😐','😑','😶','😏','😒','🙄','😬','🤥','😴','😷','🤒','🤕','🤢','🤮','🥵','🥶','😵','😵‍💫','🤯','🥳','😎','🤓','🧐','😕','😟','🙁','☹️','😮','😯','😲','😳','🥺','😢','😭','😱','😖','😣','😞','😓','😩','😫','🥱','😤','😡','😠','🤬','😈','👿','💀','☠️','👍','👎','👏','🙌','🙏','💪','👋','🤝','✌️','🤞','🔥','✨','💯','🎉','🎊','❤️','🧡','💛','💚','💙','💜','🖤','🤍','💔','😻','🐶','🐱'];
+
+function buildEmojiPanel(filter){
+  const grid = document.getElementById('emoji-panel-grid');
+  if(!grid) return;
+  const list = filter ? EMOJI_LIST : EMOJI_LIST; // sem base de nomes pra filtrar por texto; busca só reordena/mantém tudo visível
+  grid.innerHTML = list.map(e=>`<span onclick="insertEmoji('${e}')">${e}</span>`).join('');
+}
+function filterEmojiPanel(q){ buildEmojiPanel(q); }
+
+function toggleEmojiPanel(){
+  const panel = document.getElementById('emoji-panel');
+  const btn = document.getElementById('emoji-btn');
+  const opening = !panel.classList.contains('show');
+  panel.classList.toggle('show', opening);
+  btn.classList.toggle('active', opening);
+  if(opening){
+    if(!document.getElementById('emoji-panel-grid').innerHTML) buildEmojiPanel();
+    document.getElementById('emoji-search-input').value = '';
+  }
+}
+function insertEmoji(e){
+  const input = document.getElementById('msg-input');
+  const start = input.selectionStart == null ? input.value.length : input.selectionStart;
+  const end = input.selectionEnd == null ? input.value.length : input.selectionEnd;
+  const val = input.value;
+  input.value = val.slice(0,start) + e + val.slice(end);
+  const pos = start + e.length;
+  input.focus();
+  input.setSelectionRange(pos,pos);
+  autoGrow(input);
+}
+document.addEventListener('click', function(evt){
+  const panel = document.getElementById('emoji-panel');
+  const btn = document.getElementById('emoji-btn');
+  if(!panel || !panel.classList.contains('show')) return;
+  if(panel.contains(evt.target) || evt.target === btn || btn.contains(evt.target)) return;
+  panel.classList.remove('show');
+  btn.classList.remove('active');
+});
+
+/* ---------------- PESSOAS (members panel) ---------------- */
+let membersPanelOpen = false;
+async function toggleMembersPanel(){
+  membersPanelOpen = !membersPanelOpen;
+  document.getElementById('members-panel').classList.toggle('show', membersPanelOpen);
+  document.getElementById('members-toggle-btn').classList.toggle('active', membersPanelOpen);
+  if(membersPanelOpen) await loadMembers();
+}
+async function loadMembers(){
+  const list = document.getElementById('members-list');
+  list.innerHTML = '<div class="members-empty">Carregando...</div>';
+  try{
+    const snap = await db.collection('shared_kv')
+      .where(firebase.firestore.FieldPath.documentId(), '>=', 'profile:')
+      .where(firebase.firestore.FieldPath.documentId(), '<', 'profile:\uf8ff')
+      .get();
+    const profiles = [];
+    snap.forEach(doc=>{
+      const data = doc.data();
+      const p = data && data.value;
+      // só entra na lista quem realmente ainda tem esse servidor na conta —
+      // isso já resolve sozinho: expulsar/banir remove o servidor da lista
+      // da pessoa, então ela desaparece daqui automaticamente também.
+      if(p && p.username && Array.isArray(p.servers) && p.servers.includes(activeServerId)) profiles.push(p);
+    });
+    profiles.sort((a,b)=> (a.username||'').localeCompare(b.username||''));
+    list.innerHTML = '';
+    if(!profiles.length){ list.innerHTML = '<div class="members-empty">Ninguém por aqui ainda.</div>'; return; }
+
+    const admins = profiles.filter(p=>p.isAdmin);
+    const rest = profiles.filter(p=>!p.isAdmin);
+    const groups = [];
+    if(admins.length) groups.push({label:'Admin — '+admins.length, items:admins});
+    groups.push({label:'Membros — '+rest.length, items:rest});
+
+    groups.forEach(group=>{
+      if(!group.items.length) return;
+      const label = document.createElement('div');
+      label.className = 'member-group-label';
+      label.textContent = group.label;
+      list.appendChild(label);
+      group.items.forEach(p=>{
+        const row = document.createElement('div');
+        row.className = 'member-row';
+        const bg = p.photo ? '#000' : `linear-gradient(135deg, ${p.color||'#888'}, ${p.color||'#888'}aa)`;
+        row.innerHTML = `<div class="avatar" style="background:${bg}">${avatarInnerHtml(p)}<span class="status-dot"></span></div>
+          <div class="m-text">
+            <div class="m-name">${escapeHtml(p.username)}${p.isAdmin ? ' <span class="admin-badge">ADMIN</span>' : ''}</div>
+            ${p.status ? `<div class="m-status">${escapeHtml(p.status)}</div>` : ''}
+          </div>`;
+        row.onclick = ()=> openProfilePopup(p, !!(me && p.code === me.code));
+        list.appendChild(row);
+      });
+    });
+  }catch(e){
+    console.error('loadMembers', e);
+    list.innerHTML = '<div class="members-empty">Não consegui carregar. Tente de novo.</div>';
+  }
+}
+
+/* ---------------- DIRECT MESSAGES (mensagens diretas 1:1) ---------------- */
+function dmPairId(codeA, codeB){
+  return [codeA, codeB].sort().join('__');
+}
+function dmRef(otherCode){
+  return db.collection('dms').doc(dmPairId(me.code, otherCode)).collection('messages');
+}
+
+/* Uma DM só passa a existir na lista de alguém quando ela é iniciada de
+   propósito — clicando em "Mensagem" no perfil, ou mandando a primeira
+   mensagem. Isso evita a lista de DM virar "geral" com todo mundo cadastrado
+   aparecendo à toa. Guardamos os códigos de quem já tem conversa aberta
+   dentro do próprio perfil de cada pessoa (campo dmThreads), e atualizamos
+   dos dois lados pra conversa aparecer pra ambos, não só pra quem iniciou. */
+async function ensureDmThread(otherCode){
+  if(!me || !otherCode || otherCode === me.code) return;
+
+  if(!Array.isArray(me.dmThreads)) me.dmThreads = [];
+  if(!me.dmThreads.includes(otherCode)){
+    me.dmThreads = [...me.dmThreads, otherCode];
+    try{ await setShared('profile:'+me.code, me); }catch(e){ console.error('ensureDmThread (eu)', e); }
+  }
+
+  try{
+    const otherKey = 'profile:'+otherCode;
+    const otherProfile = await getShared(otherKey);
+    if(otherProfile){
+      if(!Array.isArray(otherProfile.dmThreads)) otherProfile.dmThreads = [];
+      if(!otherProfile.dmThreads.includes(me.code)){
+        otherProfile.dmThreads.push(me.code);
+        await setShared(otherKey, otherProfile);
+      }
+    }
+  }catch(e){ console.error('ensureDmThread (outra pessoa)', e); }
+}
+
+async function startDmFromProfile(entity){
+  if(!entity || !entity.code) return;
+  closeProfilePopup();
+  await ensureDmThread(entity.code);
+  await openDmView();
+  const person = dmPeopleCache.find(p=>p.code === entity.code) || entity;
+  await openDmConversation(person);
+}
+
+async function openDmView(){
+  dmViewActive = true;
+  document.getElementById('sidebar').style.display = 'none';
+  document.getElementById('main').style.display = 'none';
+  document.getElementById('members-panel').classList.remove('show');
+  document.getElementById('dm-view').classList.add('show');
+  renderServerRail();
+  await loadDmPeopleList();
+}
+function closeDmView(){
+  if(!dmViewActive) return;
+  dmViewActive = false;
+  if(unsubscribeDm){ unsubscribeDm(); unsubscribeDm = null; }
+  activeDmCode = null;
+  document.getElementById('dm-view').classList.remove('show');
+  document.getElementById('sidebar').style.display = '';
+  document.getElementById('main').style.display = '';
+  renderServerRail();
+}
+
+let dmPeopleCache = [];
+async function loadDmPeopleList(){
+  const list = document.getElementById('dm-people-list');
+  list.innerHTML = '<div class="members-empty">Carregando...</div>';
+  try{
+    const threadCodes = Array.isArray(me.dmThreads) ? me.dmThreads.filter(c=>c && c !== me.code) : [];
+    if(!threadCodes.length){
+      dmPeopleCache = [];
+      renderDmPeopleList([]);
+      return;
+    }
+    const profiles = [];
+    await Promise.all(threadCodes.map(async (code)=>{
+      try{
+        const p = await getShared('profile:'+code);
+        if(p && p.username) profiles.push(p);
+      }catch(e){ console.error('loadDmPeopleList (pessoa)', code, e); }
+    }));
+    profiles.sort((a,b)=> (a.username||'').localeCompare(b.username||''));
+    dmPeopleCache = profiles;
+    renderDmPeopleList(profiles);
+  }catch(e){
+    console.error('loadDmPeopleList', e);
+    list.innerHTML = '<div class="members-empty">Não consegui carregar. Tente de novo.</div>';
+  }
+}
+
+function renderDmPeopleList(profiles){
+  const list = document.getElementById('dm-people-list');
+  list.innerHTML = '';
+  if(!profiles.length){ list.innerHTML = '<div class="members-empty">Nenhuma conversa ainda. Abra o perfil de alguém e clique em "Mensagem" pra começar.</div>'; return; }
+  profiles.forEach(p=>{
+    const row = document.createElement('div');
+    row.className = 'member-row' + (p.code === activeDmCode ? ' active' : '');
+    row.style.background = p.code === activeDmCode ? 'var(--bg-hover)' : '';
+    const bg = p.photo ? '#000' : `linear-gradient(135deg, ${p.color||'#888'}, ${p.color||'#888'}aa)`;
+    row.innerHTML = `<div class="avatar" style="background:${bg}">${avatarInnerHtml(p)}<span class="status-dot"></span></div>
+      <div class="m-text">
+        <div class="m-name">${escapeHtml(p.username)}${p.isAdmin ? ' <span class="admin-badge">ADMIN</span>' : ''}</div>
+        <div class="m-status">${p.status ? escapeHtml(p.status) : 'Diga oi 👋'}</div>
+      </div>`;
+    row.onclick = ()=> openDmConversation(p);
+    list.appendChild(row);
+  });
+}
+
+function filterDmPeopleList(query){
+  const q = (query || '').trim().toLowerCase();
+  if(!q){ renderDmPeopleList(dmPeopleCache); return; }
+  renderDmPeopleList(dmPeopleCache.filter(p => (p.username||'').toLowerCase().includes(q)));
+}
+
+async function openDmConversation(person){
+  activeDmCode = person.code;
+  document.getElementById('dm-empty-hint').style.display = 'none';
+  document.getElementById('dm-messages').style.display = 'flex';
+  document.getElementById('dm-composer-wrap').classList.remove('disabled');
+  const bg = person.photo ? '#000' : `linear-gradient(135deg, ${person.color||'#888'}, ${person.color||'#888'}aa)`;
+  document.getElementById('dm-chat-header').innerHTML = `<div class="avatar" style="background:${bg}">${avatarInnerHtml(person)}</div> ${escapeHtml(person.username)}`;
+  renderDmPeopleList(dmPeopleCache); // refresca destaque de quem está selecionado, sem refazer a busca
+
+  if(unsubscribeDm){ unsubscribeDm(); unsubscribeDm = null; }
+  const box = document.getElementById('dm-messages');
+  box.innerHTML = '<div class="members-empty" style="padding:16px;">Carregando conversa...</div>';
+
+  const q = dmRef(person.code).orderBy('ts','asc').limit(300);
+  unsubscribeDm = q.onSnapshot((snap)=>{
+    const msgs = [];
+    snap.forEach(doc=> msgs.push({ id: doc.id, ...doc.data() }));
+    dmMessagesCache[dmPairId(me.code, person.code)] = msgs;
+    if(activeDmCode === person.code) renderDmMessages(person);
+  }, (err)=>{
+    console.error('onSnapshot dm', err);
+    box.innerHTML = '<div class="members-empty" style="padding:16px;">Não consegui carregar a conversa.</div>';
+  });
+
+  document.getElementById('dm-input').focus();
+}
+
+function renderDmMessages(person){
+  const box = document.getElementById('dm-messages');
+  const msgs = dmMessagesCache[dmPairId(me.code, person.code)] || [];
+  const wasAtBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 60;
+  box.innerHTML = '';
+  if(!msgs.length){
+    box.innerHTML = `<div class="members-empty" style="padding:16px;">Nenhuma mensagem ainda. Diga oi pra ${escapeHtml(person.username)}!</div>`;
+    return;
+  }
+  msgs.forEach(m=>{
+    const mine = m.from === me.code;
+    const row = document.createElement('div');
+    row.className = 'dmsg-row' + (mine ? ' me' : '');
+    const entity = mine ? me : person;
+    const bg = entity.photo ? '#000' : `linear-gradient(135deg, ${entity.color||'#888'}, ${entity.color||'#888'}aa)`;
+    const time = (m.ts && m.ts.toDate) ? m.ts.toDate().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}) : '';
+    row.innerHTML = `<div class="avatar" style="background:${bg}">${avatarInnerHtml(entity)}</div>
+      <div class="dmsg-bubble-wrap">
+        <div class="dmsg-bubble">${escapeHtml(m.text || '')}</div>
+        ${time ? `<div class="dmsg-time">${time}</div>` : ''}
+      </div>`;
+    box.appendChild(row);
+  });
+  if(wasAtBottom) box.scrollTop = box.scrollHeight;
+}
+
+function handleDmKey(e){ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); sendDmMessage(); } }
+
+async function sendDmMessage(){
+  const input = document.getElementById('dm-input');
+  const text = input.value.trim();
+  if(!text || !activeDmCode || !me) return;
+  const otherCode = activeDmCode;
+  input.value = '';
+  autoGrow(input);
+  const msg = { from: me.code, text, ts: firebase.firestore.FieldValue.serverTimestamp() };
+  try{
+    await dmRef(otherCode).add(msg);
+  }catch(e){
+    console.error('sendDmMessage', e);
+    input.value = text;
+    alert('Não consegui enviar. Verifica sua internet e tenta de novo.');
+  }
+}
+
+/* ---------------- ANEXOS (fotos, guardadas comprimidas direto no Firestore) ---------------- */
+// Sem Firebase Storage (evita exigir cartão de crédito/plano pago do projeto).
+// A foto é redimensionada e comprimida no navegador até caber com folga no
+// limite de ~1MB por documento do Firestore, e vai como texto (base64) dentro
+// da própria mensagem.
+const MAX_ATTACHMENT_B64_CHARS = 700000; // ~525KB de imagem crua, com folga no limite de 1MiB do documento
+let pendingAttachment = null; // {name,type,size,dataUrl,processing,error,errorMsg}
+
+function formatBytes(bytes){
+  if(!bytes && bytes !== 0) return '';
+  if(bytes < 1024) return bytes+' B';
+  if(bytes < 1024*1024) return (bytes/1024).toFixed(1)+' KB';
+  return (bytes/(1024*1024)).toFixed(1)+' MB';
+}
+
+function iconForType(type){
+  if(type && type.startsWith('image/')) return '🖼️';
+  return '📎';
+}
+
+function loadImageFromFile(file){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = (e)=>{
+      const img = new Image();
+      img.onload = ()=> resolve(img);
+      img.onerror = ()=> reject(new Error('Não consegui abrir essa imagem.'));
+      img.src = e.target.result;
+    };
+    reader.onerror = ()=> reject(new Error('Não consegui ler esse arquivo.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+// Redesenha a imagem num canvas, encolhendo dimensão/qualidade em passos até
+// o base64 resultante caber no orçamento — assim funciona tanto pra fotos de
+// celular (12MP+) quanto pra imagens já pequenas.
+function compressImageToDataUrl(img){
+  let maxSide = 1600, quality = 0.78;
+  for(let attempt=0; attempt<7; attempt++){
+    const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+    const w = Math.max(1, Math.round(img.width * scale));
+    const h = Math.max(1, Math.round(img.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, w, h);
+    const dataUrl = canvas.toDataURL('image/jpeg', quality);
+    if(dataUrl.length <= MAX_ATTACHMENT_B64_CHARS) return dataUrl;
+    maxSide = Math.round(maxSide * 0.75);
+    quality = Math.max(0.4, quality - 0.1);
+  }
+  return null; // nem no menor tamanho coube
+}
+
+async function handleAttachSelect(event){
+  const file = event.target.files && event.target.files[0];
+  event.target.value = ''; // permite escolher a mesma foto de novo depois
+  if(!file) return;
+  if(!file.type.startsWith('image/')){ alert('Por enquanto só dá pra enviar fotos.'); return; }
+
+  pendingAttachment = { name: file.name, type: 'image/jpeg', size: file.size, dataUrl: null, processing: true, error: false };
+  renderAttachPreview();
+
+  try{
+    const img = await loadImageFromFile(file);
+    const dataUrl = compressImageToDataUrl(img);
+    if(!dataUrl){
+      pendingAttachment.processing = false;
+      pendingAttachment.error = true;
+      pendingAttachment.errorMsg = 'Essa foto é grande demais mesmo comprimida. Tenta outra ou tira um print menor.';
+    } else {
+      pendingAttachment.dataUrl = dataUrl;
+      pendingAttachment.size = Math.round(dataUrl.length * 0.75); // estimativa do tamanho real a partir do base64
+      pendingAttachment.processing = false;
+    }
+  }catch(err){
+    console.error('compressImageToDataUrl falhou:', err);
+    pendingAttachment.processing = false;
+    pendingAttachment.error = true;
+    pendingAttachment.errorMsg = err.message || 'Não consegui processar essa foto.';
+  }
+  renderAttachPreview();
+}
+
+function cancelAttachment(){
+  pendingAttachment = null;
+  renderAttachPreview();
+}
+
+function renderAttachPreview(){
+  const wrap = document.getElementById('attach-preview-wrap');
+  const sendBtn = document.getElementById('send-stamp');
+  if(!pendingAttachment){
+    wrap.classList.remove('show');
+    wrap.innerHTML = '';
+    sendBtn.disabled = false;
+    return;
+  }
+  wrap.classList.add('show');
+  const a = pendingAttachment;
+  const thumb = a.dataUrl ? `<img src="${a.dataUrl}" alt="">` : escapeHtml(iconForType(a.type));
+  const statusText = a.error ? (a.errorMsg || 'Falha ao processar') : (a.processing ? 'Preparando imagem…' : `${formatBytes(a.size)} · pronta`);
+  wrap.innerHTML = `
+    <div class="attach-chip ${a.error?'error':''}">
+      <div class="chip-thumb">${thumb}</div>
+      <div class="chip-info">
+        <div class="chip-name">${escapeHtml(a.name)}</div>
+        <div class="chip-meta">${statusText}</div>
+      </div>
+      <button type="button" class="chip-remove" onclick="cancelAttachment()" title="Remover anexo">✕</button>
+    </div>`;
+  sendBtn.disabled = a.processing;
+}
+
+async function sendMessage(){
+  const input = document.getElementById('msg-input');
+  const text = input.value.trim();
+  if(!me || !activeServerId || !activeChannel) return;
+  closeMentionDropdown();
+
+  if(me.isAdmin && /^\/clear\b/i.test(text)){
+    input.value = '';
+    autoGrow(input);
+    await handleClearCommand(text);
+    return;
+  }
+  if(me.isAdmin && /^\/kick\b/i.test(text)){
+    input.value = '';
+    autoGrow(input);
+    await handleKickCommand(text);
+    return;
+  }
+  if(me.isAdmin && /^\/ban\b/i.test(text)){
+    input.value = '';
+    autoGrow(input);
+    await handleBanCommand(text);
+    return;
+  }
+  if(me.isAdmin && /^\/mute\b/i.test(text)){
+    input.value = '';
+    autoGrow(input);
+    await handleMuteCommand(text);
+    return;
+  }
+
+  if(!text && !pendingAttachment) return; // precisa de texto ou anexo
+  if(pendingAttachment && pendingAttachment.processing) return; // espera terminar de comprimir
+  if(pendingAttachment && pendingAttachment.error){ alert(pendingAttachment.errorMsg || 'A foto falhou ao processar. Remova e tente de novo.'); return; }
+
+  const muteExp = await getMyMuteExpiry();
+  if(muteExp){
+    alert(`Você está silenciado(a) neste servidor até ${new Date(muteExp).toLocaleTimeString('pt-BR')}.`);
+    return;
+  }
+
+  const stampBtn = document.getElementById('send-stamp');
+  stampBtn.style.transform = 'scale(.8) rotate(-10deg)';
+  setTimeout(()=> stampBtn.style.transform = '', 140);
+
+  // ts vem do relógio do SERVIDOR do Firestore, não do aparelho de quem envia —
+  // assim a ordem das mensagens fica correta mesmo se o celular de alguém
+  // estiver com a hora ou o fuso errado.
+  const msg = { user: me.username, code: me.code, color: me.color, avatar: me.avatar, photo: me.photo || null, text, isAdmin: !!me.isAdmin, ts: firebase.firestore.FieldValue.serverTimestamp() };
+
+  if(replyingTo) msg.replyTo = replyingTo;
+
+  if(pendingAttachment && pendingAttachment.dataUrl){
+    msg.attachment = {
+      url: pendingAttachment.dataUrl, name: pendingAttachment.name,
+      type: pendingAttachment.type, size: pendingAttachment.size
+    };
+  }
+
+  input.value = '';
+  autoGrow(input);
+  cancelReply();
+  const sentAttachment = pendingAttachment;
+  pendingAttachment = null;
+  renderAttachPreview();
+
+  // Cada mensagem é um documento próprio (sem sobrescrever array e sem
+  // risco de "clobbering" quando duas pessoas mandam mensagem ao mesmo tempo).
+  // O onSnapshot ativo já atualiza a tela sozinho quando o Firestore confirma.
+  try{
+    await messagesRefFor(activeServerId, activeChannel).add(msg);
+  }catch(e){
+    console.error('sendMessage', e);
+    // devolve a foto pro composer se o envio falhar, pra não perder o trabalho de comprimir
+    if(sentAttachment){ pendingAttachment = sentAttachment; renderAttachPreview(); }
+    alert('Não consegui enviar. Verifica sua internet e tenta de novo.');
+  }
+}
+
+/* ---------------- COMANDO /clear (apenas admin) ---------------- */
+async function handleClearCommand(text){
+  const match = text.trim().match(/^\/clear\s+(all|\d+)$/i);
+  if(!match){ alert('Comando inválido. Use:\n/clear all\n/clear 10\n/clear 50'); return; }
+  const arg = match[1].toLowerCase();
+  const confirmMsg = arg === 'all'
+    ? 'Apagar TODAS as mensagens deste canal? Isso não pode ser desfeito.'
+    : `Apagar as últimas ${arg} mensagens deste canal? Isso não pode ser desfeito.`;
+  if(!confirm(confirmMsg)) return;
+
+  try{
+    const ref = messagesRefFor(activeServerId, activeChannel);
+    const snap = arg === 'all'
+      ? await ref.get()
+      : await ref.orderBy('ts','desc').limit(parseInt(arg,10)).get();
+
+    const docs = snap.docs;
+    for(let i=0; i<docs.length; i+=400){ // lotes de até 400 (limite do Firestore é 500 por batch)
+      const batch = db.batch();
+      docs.slice(i, i+400).forEach(d=> batch.delete(d.ref));
+      await batch.commit();
+    }
+  }catch(e){
+    console.error('handleClearCommand', e);
+    alert('Não consegui limpar o chat.');
+  }
+}
+
+/* ---------------- MODERAÇÃO: /kick /ban /mute (apenas admin) ---------------- */
+async function findProfileByUsername(rawName){
+  const name = (rawName || '').trim().replace(/^@/, '').toLowerCase();
+  if(!name) return null;
+  try{
+    const snap = await db.collection('shared_kv')
+      .where(firebase.firestore.FieldPath.documentId(), '>=', 'profile:')
+      .where(firebase.firestore.FieldPath.documentId(), '<', 'profile:\uf8ff')
+      .get();
+    let found = null;
+    snap.forEach(doc=>{
+      const p = doc.data() && doc.data().value;
+      if(p && p.username && p.username.toLowerCase() === name) found = p;
+    });
+    return found;
+  }catch(e){ console.error('findProfileByUsername', e); return null; }
+}
+
+async function handleKickCommand(text){
+  const match = text.trim().match(/^\/kick\s+@?(.+)$/i);
+  if(!match){ alert('Comando inválido. Use:\n/kick nomeDoUsuario'); return; }
+  const target = await findProfileByUsername(match[1]);
+  if(!target){ alert('Não achei ninguém com esse nome.'); return; }
+  if(target.code === me.code){ alert('Você não pode se expulsar.'); return; }
+  if(!confirm(`Expulsar ${target.username} deste servidor?`)) return;
+
+  try{
+    target.servers = (target.servers || []).filter(id => id !== activeServerId);
+    await setShared('profile:'+target.code, target);
+    showActionToast(`${target.username} foi expulso(a) do servidor.`);
+    if(membersPanelOpen) loadMembers();
+  }catch(e){
+    console.error('handleKickCommand', e);
+    alert('Não consegui expulsar esse usuário.');
+  }
+}
+
+async function handleBanCommand(text){
+  const match = text.trim().match(/^\/ban\s+@?(.+)$/i);
+  if(!match){ alert('Comando inválido. Use:\n/ban nomeDoUsuario'); return; }
+  const target = await findProfileByUsername(match[1]);
+  if(!target){ alert('Não achei ninguém com esse nome.'); return; }
+  if(target.code === me.code){ alert('Você não pode se banir.'); return; }
+  if(!confirm(`Banir ${target.username} deste servidor? Essa pessoa não vai conseguir voltar por convite.`)) return;
+
+  try{
+    target.servers = (target.servers || []).filter(id => id !== activeServerId);
+    await setShared('profile:'+target.code, target);
+    await db.collection('servers').doc(activeServerId).update({
+      bannedCodes: firebase.firestore.FieldValue.arrayUnion(target.code)
+    });
+    const s = myServers[activeServerId];
+    if(s){ s.bannedCodes = s.bannedCodes || []; if(!s.bannedCodes.includes(target.code)) s.bannedCodes.push(target.code); }
+    showActionToast(`${target.username} foi banido(a) do servidor.`);
+    if(membersPanelOpen) loadMembers();
+  }catch(e){
+    console.error('handleBanCommand', e);
+    alert('Não consegui banir esse usuário.');
+  }
+}
+
+async function handleMuteCommand(text){
+  const match = text.trim().match(/^\/mute\s+@?(\S+)\s+(\d+)\s*(s|m|h)\b/i);
+  if(!match){ alert('Comando inválido. Use:\n/mute nomeDoUsuario 20 s\n/mute nomeDoUsuario 20 m\n/mute nomeDoUsuario 20 h'); return; }
+  const [, rawName, amountStr, unit] = match;
+  const target = await findProfileByUsername(rawName);
+  if(!target){ alert('Não achei ninguém com esse nome.'); return; }
+  if(target.code === me.code){ alert('Você não pode se mutar.'); return; }
+
+  const amount = parseInt(amountStr, 10);
+  const unitMs = unit.toLowerCase() === 's' ? 1000 : unit.toLowerCase() === 'm' ? 60000 : 3600000;
+  const durationMs = amount * unitMs;
+  const unitLabel = unit.toLowerCase() === 's' ? 'segundos' : unit.toLowerCase() === 'm' ? 'minutos' : 'horas';
+  const expiresAt = Date.now() + durationMs;
+
+  if(!confirm(`Mutar ${target.username} por ${amount} ${unitLabel} neste servidor?`)) return;
+
+  try{
+    await db.collection('servers').doc(activeServerId).update({
+      [`mutes.${target.code}`]: expiresAt
+    });
+    const s = myServers[activeServerId];
+    if(s){ s.mutes = s.mutes || {}; s.mutes[target.code] = expiresAt; }
+    showActionToast(`${target.username} foi silenciado(a) por ${amount} ${unitLabel}.`);
+  }catch(e){
+    console.error('handleMuteCommand', e);
+    alert('Não consegui mutar esse usuário.');
+  }
+}
+
+// Confere (buscando o documento fresco do servidor) se EU estou mutado agora
+// neste servidor, e devolve o timestamp de expiração se sim.
+async function getMyMuteExpiry(){
+  if(!activeServerId || !me) return null;
+  try{
+    const snap = await db.collection('servers').doc(activeServerId).get();
+    const data = snap.data() || {};
+    if(myServers[activeServerId]) myServers[activeServerId].mutes = data.mutes || {};
+    const exp = data.mutes && data.mutes[me.code];
+    return (exp && exp > Date.now()) ? exp : null;
+  }catch(e){ console.error('getMyMuteExpiry', e); return null; }
+}
+
+let actionToastTimer = null;
+function showActionToast(label){
+  let toast = document.getElementById('action-toast');
+  if(!toast){
+    toast = document.createElement('div');
+    toast.id = 'action-toast';
+    toast.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--bg-panel);border:1px solid var(--border);color:var(--text);font-family:IBM Plex Mono,monospace;font-size:12px;padding:9px 16px;border-radius:20px;box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:200;opacity:0;transition:opacity .15s ease;pointer-events:none;';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = label;
+  toast.style.opacity = '1';
+  clearTimeout(actionToastTimer);
+  actionToastTimer = setTimeout(()=>{ toast.style.opacity = '0'; }, 2400);
+}
+
+/* ---------------- STATUS "AO VIVO" ---------------- */
+function setSyncing(on){
+  document.getElementById('sync-badge').classList.toggle('syncing', on);
+  document.getElementById('sync-label').textContent = on ? 'SINCRONIZANDO' : 'AO VIVO';
+}
+
+/* ---------------- SETTINGS ---------------- */
+let settingsCodeVisible = false;
+let currentPhotoData = null;
+function openSettings(){
+  document.getElementById('set-username').value = me.username;
+  document.getElementById('set-status').value = me.status || '';
+  document.getElementById('set-pronouns').value = me.pronouns || '';
+  document.getElementById('set-code').value = me.code;
+  settingsCodeVisible = false;
+  document.getElementById('set-code').type = 'password';
+  document.getElementById('code-toggle-btn').textContent = 'mostrar';
+  document.getElementById('set-err').textContent = '';
+  document.getElementById('set-ok').textContent = '';
+  document.getElementById('photo-err').textContent = '';
+
+  currentPhotoData = me.photo || null;
+  updatePhotoPreview();
+
+  const ap = document.getElementById('avatar-picker');
+  ap.innerHTML = '';
+  AVATAR_OPTS.forEach(a=>{
+    const b = document.createElement('button');
+    b.className = 'avatar-opt' + (a===me.avatar && !currentPhotoData ? ' selected':'');
+    b.textContent = a;
+    b.type = 'button';
+    b.onclick = ()=>{
+      ap.querySelectorAll('.avatar-opt').forEach(x=>x.classList.remove('selected'));
+      b.classList.add('selected');
+      currentPhotoData = null;
+      updatePhotoPreview();
+    };
+    ap.appendChild(b);
+  });
+
+  const cp = document.getElementById('color-picker');
+  cp.innerHTML = '';
+  COLOR_OPTS.forEach(c=>{
+    const b = document.createElement('button');
+    b.className = 'color-opt' + (c===me.color ? ' selected':'');
+    b.style.background = c;
+    b.type = 'button';
+    b.onclick = ()=>{ cp.querySelectorAll('.color-opt').forEach(x=>x.classList.remove('selected')); b.classList.add('selected'); };
+    cp.appendChild(b);
+  });
+
+  const bp = document.getElementById('banner-picker');
+  bp.innerHTML = '';
+  const currentBanner = me.banner || BANNER_OPTS[0];
+  BANNER_OPTS.forEach(grad=>{
+    const b = document.createElement('button');
+    b.className = 'banner-opt' + (grad===currentBanner ? ' selected':'');
+    b.style.background = grad;
+    b.type = 'button';
+    b.onclick = ()=>{ bp.querySelectorAll('.banner-opt').forEach(x=>x.classList.remove('selected')); b.classList.add('selected'); };
+    bp.appendChild(b);
+  });
+
+  document.getElementById('settings-overlay').classList.remove('hidden');
+}
+function closeSettings(){ document.getElementById('settings-overlay').classList.add('hidden'); }
+
+function updatePhotoPreview(){
+  const prev = document.getElementById('set-photo-preview');
+  const removeBtn = document.getElementById('photo-remove-btn');
+  if(currentPhotoData){
+    prev.style.background = '#000';
+    prev.innerHTML = `<img src="${currentPhotoData}" alt="">`;
+    removeBtn.style.display = 'inline-block';
+  } else {
+    const selEmoji = document.querySelector('.avatar-opt.selected');
+    const emoji = selEmoji ? selEmoji.textContent : (me.avatar || '💬');
+    prev.style.background = `linear-gradient(135deg, ${me.color}, ${me.color}aa)`;
+    prev.innerHTML = escapeHtml(emoji);
+    removeBtn.style.display = 'none';
+  }
+}
+
+function handlePhotoUpload(event){
+  const file = event.target.files && event.target.files[0];
+  const err = document.getElementById('photo-err');
+  err.textContent = '';
+  if(!file) return;
+  if(!file.type.startsWith('image/')){ err.textContent = 'Escolha um arquivo de imagem.'; return; }
+
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const img = new Image();
+    img.onload = function(){
+      // redimensiona pra um quadrado pequeno, mantendo o app leve
+      const size = 160;
+      const canvas = document.createElement('canvas');
+      canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const minSide = Math.min(img.width, img.height);
+      const sx = (img.width - minSide)/2, sy = (img.height - minSide)/2;
+      ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+      currentPhotoData = canvas.toDataURL('image/jpeg', 0.75);
+      updatePhotoPreview();
+    };
+    img.onerror = function(){ err.textContent = 'Não consegui abrir essa imagem.'; };
+    img.src = e.target.result;
+  };
+  reader.onerror = function(){ err.textContent = 'Não consegui ler esse arquivo.'; };
+  reader.readAsDataURL(file);
+}
+
+function removePhoto(){
+  currentPhotoData = null;
+  document.getElementById('photo-input').value = '';
+  const firstEmoji = document.querySelector('.avatar-opt');
+  if(firstEmoji && !document.querySelector('.avatar-opt.selected')) firstEmoji.classList.add('selected');
+  updatePhotoPreview();
+}
+
+function toggleCodeVisibility(){
+  settingsCodeVisible = !settingsCodeVisible;
+  document.getElementById('set-code').type = settingsCodeVisible ? 'text' : 'password';
+  document.getElementById('code-toggle-btn').textContent = settingsCodeVisible ? 'ocultar' : 'mostrar';
+}
+async function copyCode(){
+  try{
+    await navigator.clipboard.writeText(me.code);
+    const ok = document.getElementById('set-ok');
+    ok.textContent = 'Código copiado!';
+    setTimeout(()=> ok.textContent='', 2000);
+  }catch(e){
+    document.getElementById('set-code').type='text';
+    settingsCodeVisible = true;
+    document.getElementById('code-toggle-btn').textContent='ocultar';
+  }
+}
+
+async function saveSettings(){
+  const uname = document.getElementById('set-username').value.trim();
+  const status = document.getElementById('set-status').value.trim();
+  const pronouns = document.getElementById('set-pronouns').value.trim();
+  const err = document.getElementById('set-err');
+  const ok = document.getElementById('set-ok');
+  err.textContent = ''; ok.textContent = '';
+  if(uname.length < 2){ err.textContent = 'O nome precisa ter pelo menos 2 caracteres.'; return; }
+
+  const selAvatar = document.querySelector('.avatar-opt.selected');
+  const selColor = document.querySelector('.color-opt.selected');
+  const selBanner = document.querySelector('.banner-opt.selected');
+
+  me.username = uname;
+  me.status = status;
+  me.pronouns = pronouns;
+  me.avatar = selAvatar ? selAvatar.textContent : me.avatar;
+  me.color = selColor ? selColor.style.background : me.color;
+  me.banner = selBanner ? selBanner.style.background : (me.banner || BANNER_OPTS[0]);
+  me.photo = currentPhotoData || null;
+
+  await setShared('profile:'+me.code, me);
+  renderMe();
+  ok.textContent = 'Salvo!';
+  setTimeout(()=> closeSettings(), 700);
+}
+
+async function switchDevice(){
+  if(!confirm('Sair da sua conta neste aparelho? Seu perfil continua salvo — é só entrar de novo com seu código.')) return;
+  await deletePersonal('mycode');
+  closeSettings();
+  location.reload();
+}
+
+async function wipeProfile(){
+  if(!confirm('Isso vai apagar seu perfil (nome, avatar, cor). Suas mensagens já enviadas continuam no histórico. Tem certeza?')) return;
+  await deleteSharedKV('profile:'+me.code);
+  await deletePersonal('mycode');
+  location.reload();
+}
+
+/* ---------------- BOOT SPLASH (memes) ---------------- */
+const BOOT_TIPS = [
+  'Sem teclado? Ative o botão Enviar mensagem nas Configurações de aparência para conversar.',
+  'O nome é "Confirm" porque toda vez que você manda mensagem, é uma confirmação de que você não tem mais nada pra fazer hoje.',
+  'Estamos confirmando se você realmente precisava abrir esse app de novo.',
+  '99% de certeza confirmada: você vai ficar rolando essa tela em vez de trabalhar.',
+  'Aqui a gente não "carrega", a gente "confirma que está carregando".',
+  'Clique em ✓ pra enviar. Clique em ✓ pra confirmar. Clique em ✓ pra viver.',
+  'Seu código secreto é tipo senha de wifi de tio: ninguém adivinha, mas todo mundo sabe.',
+  'Confirmando com a diretoria se esse app tem mesmo esse nome sem graça.',
+  'Enquanto isso, sua mensagem "vlw flw" de ontem continua sem resposta.',
+  'Este é o único app onde "confirmar" e "arrepender depois" são a mesma coisa.'
+];
+let bootTipTimer = null;
+function startBootTips(){
+  const el = document.getElementById('boot-tip-text');
+  if(!el) return;
+  let i = Math.floor(Math.random()*BOOT_TIPS.length);
+  el.textContent = BOOT_TIPS[i];
+  bootTipTimer = setInterval(()=>{
+    el.classList.add('fade');
+    setTimeout(()=>{
+      i = (i+1) % BOOT_TIPS.length;
+      el.textContent = BOOT_TIPS[i];
+      el.classList.remove('fade');
+    }, 350);
+  }, 2200);
+}
+function hideBootSplash(){
+  if(bootTipTimer) clearInterval(bootTipTimer);
+  const splash = document.getElementById('boot-splash');
+  if(!splash) return;
+  splash.classList.add('hidden');
+  setTimeout(()=> splash.remove(), 450);
+}
+startBootTips();
+const bootStart = Date.now();
+const BOOT_MIN_MS = 1800; // tempo mínimo pra sempre dar pra ver a logo girando + o meme
+
+/* ---------------- INIT ---------------- */
+async function init(){
+  const savedCode = await getPersonal('mycode');
+  if(savedCode){
+    const profile = await getShared('profile:'+savedCode);
+    if(profile){
+      // mesma correção do doLogin(): garante isAdmin em contas "adminpainel"
+      // criadas antes desse campo existir, mesmo entrando automaticamente.
+      if(savedCode === ADMIN_RESERVED_CODE && !profile.isAdmin){
+        profile.isAdmin = true;
+        await setShared('profile:'+savedCode, profile);
+      }
+      await backfillProfileFields(profile);
+      me = profile;
+      await enterApp();
+      await waitBootMin();
+      hideBootSplash();
+      return;
+    }
+  }
+  document.getElementById('login-overlay').classList.remove('hidden');
+  document.getElementById('new-username').focus();
+  await waitBootMin();
+  hideBootSplash();
+}
+function waitBootMin(){
+  const elapsed = Date.now() - bootStart;
+  const remaining = BOOT_MIN_MS - elapsed;
+  return new Promise(res => setTimeout(res, remaining > 0 ? remaining : 0));
+}
+init();
+</script>
+</body>
+</html>
